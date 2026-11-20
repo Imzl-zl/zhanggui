@@ -1,6 +1,6 @@
 # Skill 融合工作流设计
 
-**状态：** 当前权威设计文档（集合 v0.11.0）  
+**状态：** 部分过时（集合 v0.12.0）：编排器 `zhanggui` 及其 stage/state 体系已退役并归档至 `docs/archived/zhanggui-orchestrator/`；本文的协作文件体系、description 写法与评测纪律论证仍然有效，编排器相关章节仅作设计历史。  
 **首版日期：** 2026-07-25  
 **实现入口：** [`skills/`](../README.md)
 

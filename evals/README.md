@@ -17,7 +17,7 @@
 
 ```text
 evals/
-├── triggers/catalog-queries.json   # 族 1 语料:144 条标注 query,全域一份
+├── triggers/catalog-queries.json   # 族 1 语料:120 条标注 query,全域一份
 ├── catalog-current.json            # 当前 description 目录的 digest 门 + 测量状态
 ├── results/                        # 运行记录(只读历史 + 待写入的新报告)
 ├── skill-triggering.json           # 旧的判官式用例集,见"历史"一节
@@ -38,7 +38,7 @@ npm run eval:triggers -- --host claude --split validation \
 
 **其他开关**：`--concurrency`（默认 4，query 之间无共享状态）、`--timeout-ms`、`--fixture <dir>`（先铺一个真实 git 工作区再跑，见下）、`--descriptions <file>`（把候选 description 覆盖进本次 staging，只作用于本次运行）。
 
-**一次运行的成本现实**：432 次 agent 调用要按小时算，且**驱动模型是测量条件的一部分**。同一语料同一 catalog 在 `deepseek-flash` 下 train 通过率 0.656、在 `qwen3.8-flash` 下 0.914 —— 报告里的 `driving_model` 不是附注，是速率的一部分。
+**一次运行的成本现实**：全量 360 次 agent 调用要按小时算，且**驱动模型是测量条件的一部分**。同一语料同一 catalog 在 `deepseek-flash` 下 train 通过率 0.656、在 `qwen3.8-flash` 下 0.914 —— 报告里的 `driving_model` 不是附注，是速率的一部分。
 
 **方法**(对齐 [Optimizing skill descriptions](https://agentskills.io/skill-creation/optimizing-descriptions)):
 
@@ -47,13 +47,13 @@ npm run eval:triggers -- --host claude --split validation \
 - 语料**全域一份**,不是每技能一个文件:description 在同一个 catalog 里互相竞争,收紧一个会把流量推给另一个,必须整套一起测。
 - 负例必须是 **near-miss**(共享关键词但需求不同),明显的无关问题是弱负例,什么也测不到。语料用 `near_miss_for` 显式标注每条 query 是哪些技能的硬负例。
 - **train / validation 固定划分**(约 60/40,`split_sha256` 钉住):**只用 train 的失败指导 description 修改**,按 validation 通过率挑最终版本。改 description 的同时改划分,等于把比较作废。
-- `expected_skill: null` 表示这条 query 不该触发任何技能,root 的误触发率从这里看。
+- `expected_skill: null` 表示这条 query 不该触发任何技能,误触发率从这里看。
 
-**成本**:144 条 × 3 次 = 432 次 agent 调用。所以先用 `--filter` 在几条 query 上校准 adapter,再跑全量。
+**成本**:120 条 × 3 次 = 360 次 agent 调用。所以先用 `--filter` 在几条 query 上校准 adapter,再跑全量。
 
 **adapter 状态**：`claude` 是参考 adapter，调用形态为 `claude -p <query> --output-format stream-json --verbose`，检测 `assistant` 事件里的 `Skill` 工具调用。上游示例脚本读的是 `--output-format json` 的 `messages`，**当前 CLI 的该输出不含这个字段**，照抄会让每条 query 都判 fail；`stream-json` 才有 transcript 形态。`omp` / `codex` 仍是按 clean-host 验收命令事件形状写的**启发式**，未校准，首次使用必须用小 `--filter` 校准后再跑全量。
 
-**激活是一个列表**：一次请求可以先加载 `zhanggui` 再加载 leaf，评分按成员判定，因此 precision 能看见“顺带加载了别的技能”。`should-trigger-nothing` 的通过条件按语料 `method` 原文（trigger rate < threshold）计算。
+**激活是一个列表**：一次请求可以连续加载多个技能，评分按成员判定，因此 precision 能看见“顺带加载了别的技能”。`should-trigger-nothing` 的通过条件按语料 `method` 原文（trigger rate < threshold）计算。
 
 **工作区对照（`--fixture`）**：语料里不少 query 指称具体物件（“这个 diff”、“这个单测昨天还好好的”），而 runner 默认只铺 `.claude/skills`。`evals/workspace/` 是一个小 Node 项目骨架（一个故意失败的测试、一次未提交改动），用它做同一批 query 的对照。实测结果**否定**了“缺工作区导致不触发”这个假设：已完成的 14 条对照全部仍失败，transcript 显示模型认真做了活但从未考虑 catalog。它保留为可选对照，不是默认配置。
 
@@ -153,7 +153,7 @@ agent 臂以 `--dangerously-skip-permissions` 启动：默认权限模式下 Bas
 | package.json 共享冲突 | 1.00 | 1.00 | +0.00 |
 | 平均 | 0.625 | 0.750 | **-0.125** |
 
-delta 为负 → 按“delta ≤ 0 要么删要么改到能赢”的规则退役。纪律并入 [`skills/zhanggui/stages/executing-plans/references/parallel-dispatch.md`](../skills/zhanggui/stages/executing-plans/references/parallel-dispatch.md)，由执行阶段内联执行。**并行派发不再是可发现技能**，根与它之间的 discovery 竞争从结构上消失。
+delta 为负 → 按“delta ≤ 0 要么删要么改到能赢”的规则退役。纪律并入编排器执行阶段的 `parallel-dispatch.md`（后随编排器归档，现位于 [`skills/zhanggui-systematic-debugging/references/parallel-dispatch.md`](../skills/zhanggui-systematic-debugging/references/parallel-dispatch.md)），由调试技能内联执行。**并行派发不再是可发现技能**。
 
 随之调整：语料里 `dis-pos-01..10` 重标为 `expected_skill: null`（没有任何技能该认领它们；质量族显示不加载技能的产出更好），目录从八个技能缩到七个，快照 digest 重算。
 
@@ -194,6 +194,12 @@ delta 为负 → 按“delta ≤ 0 要么删要么改到能赢”的规则退役
 两个独立模型复现同一结果 → 天花板与模型无关，是“这类请求在 agent 判断里不需要技能”这一层，不是 description 能修的。附带记录一个可复用事实：同渠道下 `deepseek-flash` 的首字延迟约 **132 秒**（qwen 约 2 秒），不适合做需要成百次调用的触发测量。
 
 要覆盖这一族，只剩接受“这类请求由模型直接处理”（质量族显示不带技能并不更差），或者改写这类用例的标注预期——但那属于用结果反推标签，不做。
+
+#### v0.12 结构变更：编排器退役、catalog 扁平化
+
+上面整条 v0.10/v0.11 测量链的最终结论是**结构性**的：根 recall 上限约 0.5-0.6（两个独立驱动模型复现），而“统筹”族请求在 agent 判断里不需要技能——这是官方指南写明的天花板，不是 description 能修的。与此同时四个工程技能各自约 0.90 触发率。因此 `zhanggui` 编排器整体退役，归档到 `docs/archived/zhanggui-orchestrator/`；四个 `zhanggui-*` 工程技能改为自包含（删除 Invocation Modes 与 Zhanggui Embedded 契约，正文按 catalog name 互引）。`zg-pos-*` 用例随技能一并删除，语料补到 120 条并新增 20 条查询。
+
+**扁平 catalog 尚未重测**：`status` 仍为 `pending-reevaluation`，触发族全量要在干净宿主（宿主目录先同步到六技能 catalog）上跑一次。
 
 `results/triggers-train-DISCARDED-ratelimited.json` 是**作废**记录：那次运行有 81/279 次调用因端点限流（11 请求/分钟）失败，不得引用其速率。
 

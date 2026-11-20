@@ -1,7 +1,7 @@
 {
   "name": "zhanggui",
-  "version": "0.11.0",
-  "description": "Seven strict Agent Skills: the Zhanggui selective-hybrid orchestrator, four dual-mode engineering leaves, and the standalone setup-collaboration-files and decision-notes collaboration pair.",
+  "version": "0.12.0",
+  "description": "Six strict, self-contained Agent Skills: four zhanggui-* engineering skills and the standalone setup-collaboration-files and decision-notes collaboration pair.",
   "author": {
     "name": "zhanglu"
   },
@@ -19,8 +19,8 @@
   "hooks": {},
   "interface": {
     "displayName": "Zhanggui（掌柜）",
-    "shortDescription": "One selective-hybrid root, four dual-mode leaves, two standalone bootstraps",
-    "longDescription": "Seven strict Agent Skills: one selective-hybrid stateful Zhanggui orchestrator with automatic or manual loading, four zhanggui-* leaves with Direct and Zhanggui Embedded contracts, and the standalone setup-collaboration-files bootstrap paired with the decision-notes lifecycle. The root owns WorkflowState and activates leaves by SkillRequest; narrow requests stay with their corresponding leaf.",
+    "shortDescription": "Six self-contained skills: four engineering skills and the collaboration pair",
+    "longDescription": "Six strict Agent Skills in a flat catalog: four self-contained zhanggui-* engineering skills (systematic debugging, test-driven development, git worktrees, finishing a development branch), the setup-collaboration-files bootstrap, and the decision-notes lifecycle. Every skill is discovered on its own description; none routes or embeds another.",
     "developerName": "zhanglu",
     "category": "Developer Tools",
     "capabilities": [
@@ -29,8 +29,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "复杂、跨模块或端到端工作可直接描述，由宿主自动匹配 Zhanggui；也可使用宿主原生命令手动进入。",
-      "Describe a complex end-to-end goal to automatically match Zhanggui, or describe a narrow task to match its engineering leaf."
+      "描述一个具体工程任务（调试、TDD、worktree、分支收尾），宿主自动匹配对应的 zhanggui-* 技能。",
+      "Describe a narrow engineering task — debug a failure, write a feature test-first, isolate work in a worktree, or land a verified branch — and the matching zhanggui-* skill loads."
     ],
     "brandColor": "#10B981",
     "screenshots": []

@@ -320,7 +320,7 @@ Owner/grill-me 领域内只能跳过：
 |---|---|
 | Prototype-Assisted | UI 节点需要视觉证据时进入 prototype；owner 不因此改变 |
 | Design-Owner | UI node 以讨论优先；既有 owner 决定由 grilling 还是 design-assist 处理 |
-| Direct | 遵循既有设计稿/设计系统，UI 节点由模型直接解决 |
+| Direct | 遵循既有设计稿/设计系统，UI 节点由模型直接解决；无既有设计系统时配色读 `references/ui-color.md` |
 | Text-Only | 只用文字、表格或简单线框，不进入 prototype |
 
 按用户的明确信号确定 UI mode；同一请求命中冲突信号且差异会改变工作量时才问一次：

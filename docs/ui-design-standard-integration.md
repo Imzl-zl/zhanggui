@@ -1,5 +1,7 @@
 # UI 设计标准集成说明
 
+> **过时**：本文描述的 `skills/zhanggui/` 编排器（含 prototype/design-assist 阶段）已于 v0.12 退役，归档至 `docs/archived/zhanggui-orchestrator/`。当前 catalog 中无对应入口。
+
 ## 概述
 
 已将你的高级 Awwwards 级设计标准成功集成到 `zhanggui` skill 的 UI 体系中。

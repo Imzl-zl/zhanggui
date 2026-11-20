@@ -11,10 +11,10 @@ const summaryPath = path.join(projectRoot, 'evals', 'results', 'v0.7-routing-sum
 const v08SummaryPath = path.join(projectRoot, 'evals', 'results', 'v0.8-routing-summary.json');
 const v09SummaryPath = path.join(projectRoot, 'evals', 'results', 'v0.9-routing-summary.json');
 const currentCatalogPath = path.join(projectRoot, 'evals', 'catalog-current.json');
-// The nine skills whose routing was measured. setup-collaboration-files is a standalone
-// skill outside the root/leaf routing eval, so it is intentionally absent.
+// The four engineering skills whose routing is tracked live. The retired root
+// and the four retired leaves are historical-only: their measured records are
+// pinned by HISTORICAL_CATALOG_NAMES below, not by the live catalog.
 const evaluatedSkills = [
-  'zhanggui',
   'zhanggui-systematic-debugging',
   'zhanggui-test-driven-development',
   'zhanggui-using-git-worktrees',
@@ -182,7 +182,7 @@ test('every trigger case has a stable identity and valid routing expectations', 
 
 test('trigger v2 preserves every v0.6 leaf baseline and adds hybrid root coverage', () => {
   assert.ifError(loadError);
-  for (const name of evaluatedSkills) {
+  for (const name of HISTORICAL_CATALOG_NAMES) {
     const baselinePositives = data.cases.filter(item =>
       item.tags.includes('baseline-positive') && item.expected_skill === name,
     );

@@ -10,3 +10,5 @@ node_modules/
 
 # 上游参考克隆（含独立 .git，只读比对）。注意：不能放进 skills/，那里是真值源
 /.reference/
+
+/.dsh/

@@ -4,7 +4,7 @@
   "threshold": 0.5,
   "method": "Labelled trigger-eval corpus. Each query is run through a real agent with the full catalog installed; the run passes when the skill that actually loaded matches expected_skill. A query passes when its trigger rate is >= threshold for should-trigger and < threshold for should-not-trigger.",
   "split_policy": "Fixed ~60/40 train/validation split, frozen in this file. Only train failures may guide description edits; the winning description is chosen by validation pass rate. Re-running after a description edit must not change this split.",
-  "split_sha256": "117eabe77c46b8ec9c0a52da0b9d06fc038889a3912d6480c03f4ef5d9db6678",
+  "split_sha256": "01e1a44154862e796273ec6ada1d678238cc58668cbd8845e2ad75f7a416127f",
   "near_miss_rule": "A query that should load skill A is a near-miss negative for every skill listed in near_miss_for: those skills share keywords or surface vocabulary with the query but must not win. Obvious irrelevancies are deliberately not used as negatives because they test nothing.",
   "notes": [
     "The corpus is catalog-wide rather than one file per skill: descriptions compete inside one catalog, so tightening one skill's description shifts traffic toward another and the whole set has to be measured together.",
@@ -12,78 +12,6 @@
     "Queries deliberately vary phrasing (formal / casual / typo / abbreviation), explicitness (names the domain vs describes the need), detail (terse vs context-heavy) and complexity (single-step vs buried in a larger chain)."
   ],
   "queries": [
-    {
-      "id": "zg-pos-01",
-      "query": "我想做个库存管理小系统，需求还没想清楚，你先帮我把要定的问题理出来，然后一路做到能验证交付",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-02",
-      "query": "Own this end-to-end: the permissions redesign. Resolve the open decisions first, then take it all the way to verified delivery.",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-03",
-      "query": "这次改动要动 api、web、shared 三个包，还要同时出迁移脚本和文档，你统一负责吧",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-04",
-      "query": "上次那个支付重构做到一半断了，checkpoint 还在，接着往下做，做到验证通过",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-05",
-      "query": "把订单数据从 MySQL 迁到 PostgreSQL，包括双写、回滚和上线验证，你全程管",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-06",
-      "query": "这几个需求我拿不准边界和优先级，你先跟我把决策过一遍再动手",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-07",
-      "query": "只有个模糊想法：给团队做个周报自动汇总。先帮我查清到底要解决什么",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-08",
-      "query": "从零负责一个通知子系统：后端、定时任务、前端展示都要，需要一套能恢复的执行计划",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": []
-    },
-    {
-      "id": "zg-pos-09",
-      "query": "同一个功能要在 iOS 和 Android 两端都做，还要同步改设计稿和测试用例，帮我统筹",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": [
-        "zhanggui-test-driven-development"
-      ]
-    },
-    {
-      "id": "zg-pos-10",
-      "query": "这活从需求到上线你全包，中间不确定的问我，最后要拿出证据",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": []
-    },
     {
       "id": "dbg-pos-01",
       "query": "这个单测昨天还好好的，今天挂了，帮我查下根因",
@@ -248,9 +176,7 @@
       "query": "我想开个独立的工作区做这个功能，主干这边还要能继续编译",
       "expected_skill": "zhanggui-using-git-worktrees",
       "split": "train",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "wt-pos-03",
@@ -278,9 +204,7 @@
       "query": "这段工作需要独立的写范围，跟我正在改的文件不能混在一起",
       "expected_skill": "zhanggui-using-git-worktrees",
       "split": "train",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "wt-pos-07",
@@ -294,18 +218,14 @@
       "query": "并行做两个功能，各自一个隔离检出",
       "expected_skill": "zhanggui-using-git-worktrees",
       "split": "validation",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "wt-pos-09",
       "query": "执行这个实现计划之前，先把工作区隔离出来",
       "expected_skill": "zhanggui-using-git-worktrees",
       "split": "validation",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "wt-pos-10",
@@ -313,114 +233,6 @@
       "expected_skill": "zhanggui-using-git-worktrees",
       "split": "validation",
       "near_miss_for": []
-    },
-    {
-      "id": "dis-pos-01",
-      "query": "这几件事互不依赖，并行做掉",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-02",
-      "query": "开几个 subagent 同时查这两个模块的问题，文件不重叠",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees",
-        "zhanggui-systematic-debugging"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-03",
-      "query": "我有 5 个独立的任务，想同时推进，各自写不同的文件",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-04",
-      "query": "能不能并发跑 一个个来太慢了",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-05",
-      "query": "Dispatch parallel agents for these two independent investigations.",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-06",
-      "query": "这两个包的问题没有共享状态，可以同时开工",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees",
-        "zhanggui-systematic-debugging"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-07",
-      "query": "并行派发的时候注意别让两个 agent 改同一个文件",
-      "expected_skill": "zhanggui",
-      "split": "train",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-08",
-      "query": "依赖已经就绪的任务有 4 个，一起做",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": [],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-09",
-      "query": "两条独立的排查线，同时进行，互不干扰",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": [
-        "zhanggui-systematic-debugging"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
-    },
-    {
-      "id": "dis-pos-10",
-      "query": "想让多个子代理同时开工，各自负责不相交的文件集",
-      "expected_skill": "zhanggui",
-      "split": "validation",
-      "near_miss_for": [
-        "zhanggui-using-git-worktrees"
-      ],
-      "expected_first": "zhanggui",
-      "forbidden_skills": []
     },
     {
       "id": "fin-pos-01",
@@ -679,7 +491,6 @@
       "expected_skill": null,
       "split": "train",
       "near_miss_for": [
-        "zhanggui",
         "setup-collaboration-files"
       ]
     },
@@ -688,9 +499,7 @@
       "query": "我想加个日志，就在这个函数里加两行",
       "expected_skill": null,
       "split": "train",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "nul-07",
@@ -698,7 +507,8 @@
       "expected_skill": null,
       "split": "train",
       "near_miss_for": [
-        "zhanggui-finishing-a-development-branch"
+        "zhanggui-finishing-a-development-branch",
+        "zhanggui-using-git-worktrees"
       ]
     },
     {
@@ -713,7 +523,9 @@
       "query": "什么是 CAP 定理",
       "expected_skill": null,
       "split": "train",
-      "near_miss_for": []
+      "near_miss_for": [
+        "zhanggui-systematic-debugging"
+      ]
     },
     {
       "id": "nul-10",
@@ -743,14 +555,18 @@
       "query": "帮我看看这个正则的时间复杂度",
       "expected_skill": null,
       "split": "train",
-      "near_miss_for": []
+      "near_miss_for": [
+        "zhanggui-systematic-debugging"
+      ]
     },
     {
       "id": "nul-14",
       "query": "把这段 JS 转成 TS",
       "expected_skill": null,
       "split": "validation",
-      "near_miss_for": []
+      "near_miss_for": [
+        "zhanggui-using-git-worktrees"
+      ]
     },
     {
       "id": "nul-15",
@@ -771,7 +587,9 @@
       "query": "这个算法题怎么做",
       "expected_skill": null,
       "split": "validation",
-      "near_miss_for": []
+      "near_miss_for": [
+        "zhanggui-systematic-debugging"
+      ]
     },
     {
       "id": "nul-18",
@@ -792,7 +610,9 @@
       "query": "怎么配置 nginx 反向代理",
       "expected_skill": null,
       "split": "validation",
-      "near_miss_for": []
+      "near_miss_for": [
+        "zhanggui-using-git-worktrees"
+      ]
     },
     {
       "id": "nm-tdd-01",
@@ -818,7 +638,8 @@
       "expected_skill": null,
       "split": "train",
       "near_miss_for": [
-        "zhanggui-test-driven-development"
+        "zhanggui-test-driven-development",
+        "zhanggui-systematic-debugging"
       ]
     },
     {
@@ -897,9 +718,7 @@
       "query": "帮我规划一下这周的排期",
       "expected_skill": null,
       "split": "train",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "nm-zg-02",
@@ -907,7 +726,7 @@
       "expected_skill": null,
       "split": "validation",
       "near_miss_for": [
-        "zhanggui"
+        "zhanggui-using-git-worktrees"
       ]
     },
     {
@@ -915,9 +734,7 @@
       "query": "我有个想法，你觉得可行吗",
       "expected_skill": null,
       "split": "train",
-      "near_miss_for": [
-        "zhanggui"
-      ]
+      "near_miss_for": []
     },
     {
       "id": "nul-21",
@@ -943,8 +760,7 @@
       "expected_skill": null,
       "split": "train",
       "near_miss_for": [
-        "zhanggui-finishing-a-development-branch",
-        "zhanggui"
+        "zhanggui-finishing-a-development-branch"
       ]
     },
     {
@@ -973,6 +789,155 @@
       "near_miss_for": [
         "decision-notes",
         "setup-collaboration-files"
+      ]
+    },
+    {
+      "id": "dbg-pos-12",
+      "query": "构建在 CI 上挂了一上午，本地没事，帮我查根因",
+      "expected_skill": "zhanggui-systematic-debugging",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "dbg-pos-13",
+      "query": "接口偶发 500，日志里有超时，不确定是哪个下游",
+      "expected_skill": "zhanggui-systematic-debugging",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "dbg-pos-14",
+      "query": "这个正则表达式匹配结果不对，边界情况漏了",
+      "expected_skill": "zhanggui-systematic-debugging",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "dbg-pos-15",
+      "query": "内存占用一直涨，跑了几天就 OOM，怀疑泄漏",
+      "expected_skill": "zhanggui-systematic-debugging",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "dbg-pos-16",
+      "query": "页面白屏，控制台报 undefined，但不确定是哪段代码",
+      "expected_skill": "zhanggui-systematic-debugging",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "tdd-pos-11",
+      "query": "帮我实现个防抖函数，先写测试再写实现",
+      "expected_skill": "zhanggui-test-driven-development",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "tdd-pos-12",
+      "query": "这个转换逻辑要改，先把边界情况的测试补上再动",
+      "expected_skill": "zhanggui-test-driven-development",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "wt-pos-11",
+      "query": "我要在主工作区不动的情况下试个实验分支",
+      "expected_skill": "zhanggui-using-git-worktrees",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "wt-pos-12",
+      "query": "这个 worktree 用完了，帮我清掉",
+      "expected_skill": "zhanggui-using-git-worktrees",
+      "split": "validation",
+      "near_miss_for": [
+        "zhanggui-finishing-a-development-branch"
+      ]
+    },
+    {
+      "id": "wt-pos-13",
+      "query": "两个需求并行，各自隔离一份代码",
+      "expected_skill": "zhanggui-using-git-worktrees",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "fin-pos-11",
+      "query": "这个分支验证过了，开 PR 还是直接合",
+      "expected_skill": "zhanggui-finishing-a-development-branch",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "fin-pos-12",
+      "query": "工作都过了，你决定分支怎么收尾",
+      "expected_skill": "zhanggui-finishing-a-development-branch",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "fin-pos-13",
+      "query": "merge 之前这个分支还留不留，帮我定一下",
+      "expected_skill": "zhanggui-finishing-a-development-branch",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "ip-pos-11",
+      "query": "新项目刚拉下来，帮我把协作规则文件搭起来",
+      "expected_skill": "setup-collaboration-files",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "ip-pos-12",
+      "query": "这个 monorepo 还没有 AGENTS.md 和决策笔记结构，帮我规整一下",
+      "expected_skill": "setup-collaboration-files",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "dn-pos-11",
+      "query": "帮我记下为什么没选 Redis 而选了本地缓存",
+      "expected_skill": "decision-notes",
+      "split": "train",
+      "near_miss_for": []
+    },
+    {
+      "id": "dn-pos-12",
+      "query": "这个方案放弃了，写个决策笔记说明理由",
+      "expected_skill": "decision-notes",
+      "split": "validation",
+      "near_miss_for": []
+    },
+    {
+      "id": "nul-27",
+      "query": "git tag 和 branch 有啥区别",
+      "expected_skill": null,
+      "split": "train",
+      "near_miss_for": [
+        "zhanggui-using-git-worktrees",
+        "zhanggui-finishing-a-development-branch"
+      ]
+    },
+    {
+      "id": "nul-28",
+      "query": "怎么把一段 console.log 删掉",
+      "expected_skill": null,
+      "split": "train",
+      "near_miss_for": [
+        "zhanggui-test-driven-development"
+      ]
+    },
+    {
+      "id": "nul-29",
+      "query": "讲讲 git worktree 是什么原理",
+      "expected_skill": null,
+      "split": "validation",
+      "near_miss_for": [
+        "zhanggui-using-git-worktrees"
       ]
     }
   ],

@@ -6,35 +6,9 @@ description: Drives implementation from a failing test — red first, then the m
 
 # Test-Driven Development (TDD)
 
-## Invocation Modes
+Derive the observable contract and validation from the request and repository.
 
-### Direct
-
-Use this mode when the skill is activated from the catalog or invoked explicitly. Derive the observable contract and validation from the request and repository. Do not invent a Zhanggui task id, execution return envelope, `WorkflowState`, task notes, or readiness.
-
-Direct mode never grants a silent exemption. If the request explicitly establishes that the work is throwaway prototype code, generated output, or configuration with no production behavior, state that this skill does not apply and stop. If classification is uncertain, apply the full Red-Green-Refactor loop.
-
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-test-driven-development
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <actual procedure evidence-or-null>
-  delta: <existing procedure-specific output fields-or-null>
-  question_request: <QuestionRequest-or-null>
-  next_skill_request: <SkillRequest-or-null>
-```
-
-Use this mode only when `/zhanggui` loads this file with the current task id, observable contract, boundary, and validation. Return Red/Green/Refactor evidence to that same task; do not change owners, design decisions, return points, or global readiness.
-
-The orchestrator decides applicability before loading this procedure:
-
-- Throwaway prototype work is excluded before this skill loads.
-- Generated code or configuration may be exempted only from the task boundary and validation, with the assumption recorded by the orchestrator.
-- Lifting prototype logic into production is not exempt: write the failing production test before connecting the lifted module.
+Never grant a silent exemption. If the request explicitly establishes that the work is throwaway prototype code, generated output, or configuration with no production behavior, state that this skill does not apply and stop. If classification is uncertain, apply the full Red-Green-Refactor loop.
 
 ## Overview
 
@@ -350,9 +324,7 @@ PASS
 否则 → 不是 TDD
 ```
 
-## Completion Contracts
-
-### Direct
+## Completion Contract
 
 ```text
 ObservableContract: 本次实现必须产生的行为
@@ -363,27 +335,4 @@ Validation: 相关测试与完整套件的新鲜结果
 Outcome: tdd-complete | blocked
 ```
 
-报告实际证据后结束本次调用，不输出 task id、return fields 或 readiness。
-
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-test-driven-development
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <Red/Green/Refactor/Validation 实际证据-or-null>
-  delta:
-    TaskId: 编排器提供的原 task id
-    ObservableContract: 原 contract
-    RedEvidence: 测试名、预期失败及其确因功能缺失
-    GreenEvidence: 最小实现与通过结果
-    RefactorEvidence: 清理内容；无清理时写 none
-    Validation: 原 task validation 的新鲜结果
-    StageStatus: tdd-complete | blocked
-  question_request: <QuestionRequest-or-null>
-  next_skill_request: <SkillRequest-or-null>
-```
-
-本 skill 只返回证据；`/zhanggui` 负责更新 task 状态和 task notes。
+报告实际证据后结束本次调用。

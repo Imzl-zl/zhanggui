@@ -1,7 +1,7 @@
 {
-  "catalog_version": "v0.10-spec-aligned",
+  "catalog_version": "v0.12-flat",
   "status": "pending-reevaluation",
-  "reason": "All nine evaluated descriptions were rewritten to satisfy the open Agent Skills spec (capability clause plus trigger clause). Five of them were then revised again against the trigger family's first train run, which is the first measurement that observes the host actually loading a skill: zhanggui-requesting-code-review (recall 0.556), zhanggui-verification-before-completion (recall 0.833, precision 0.714 against finishing-a-development-branch), zhanggui-using-git-worktrees (recall 0.810), zhanggui-dispatching-parallel-agents (recall 0.857) and zhanggui-finishing-a-development-branch (wording only, to stop pulling verification-before-completion into landing-decision requests). The train split produced those failures; the validation split has not been used to choose any wording. status stays pending-reevaluation because the trigger family publishes run records, not the judge-harness summary shape that the measured branch of this gate pins.",
+  "reason": "The selective-hybrid orchestrator zhanggui was retired and the four engineering skills were flattened into self-contained skills (no Invocation Modes, no Zhanggui Embedded envelope). The retired root's measured recall (~0.5-0.6 across two driving models, 0 hits on the ownership family) was below the cost of the routing contract it required; the four surviving skills keep their measured ~0.90 trigger rates. status stays pending-reevaluation because the trigger family publishes run records, not the judge-harness summary shape that the measured branch of this gate pins, and the flattened catalog has not been re-run.",
   "supersedes": {
     "file": "results/v0.9-routing-summary.json",
     "catalog_sha256": "4433554b19e77385042321fa1be7dc06c6da1b2b1c06c639abce6f670254eab7"
@@ -65,6 +65,17 @@
           "observed_failure": "recall 0.857. \"并行派发的时候注意别让两个 agent 改同一个文件\" triggered once in three runs, because the trigger clause assumed the parallel dispatch still had to be decided.",
           "change": "Trigger clause adds the case where the parallel dispatch is already decided and only the non-overlapping file scope remains to be settled."
         }
+      ]
+    },
+    {
+      "scope": "catalog structure: root retired, engineering skills flattened",
+      "target_case": null,
+      "evidence": "No failing routing case. This is spec alignment: the open Agent Skills spec has no routing-skill concept, every skill competes on its own name+description, and the orchestrator could not win enough triggers to justify the root/leaf split. skills/zhanggui is archived under docs/archived/zhanggui-orchestrator/ rather than deleted so its design decisions stay readable.",
+      "change": "Removed the zhanggui orchestrator skill from the catalog. The four engineering skills were rewritten self-contained: their Zhanggui Embedded envelopes, SkillRequest/SkillResult contracts, Fallback Registry wiring and WorkflowState references were deleted, and the two references leaves still needed (parallel-dispatch.md, verification.md) were moved into their own references/ directories. Catalog is now six skills: four zhanggui-* engineering skills plus setup-collaboration-files and decision-notes.",
+      "preserved_preconditions": [
+        "zhanggui-test-driven-development: \"the failing test or regression test must be written first, before any implementation code exists\"",
+        "zhanggui-finishing-a-development-branch: \"has already passed verification\" / \"whose verification is already settled\"",
+        "zhanggui-using-git-worktrees: setup and later cleanup of an existing worktree"
       ]
     },
     {
@@ -306,14 +317,9 @@
   "unmeasurable_by_this_harness": "The judge sees only name and description (routing_evaluation.system_prompt). SKILL.md body routing predicates cannot move any rate in this eval; they govern runtime behavior after a skill loads and need a separate acceptance run.",
   "catalog_snapshot": {
     "source_head": null,
-    "snapshot_note": "Taken from the working tree after the three zero-delta discipline leaves were retired; source_head stays null until this catalog is committed.",
-    "sha256": "6bbf2901f40f468fe7892c14d19d4778daa445cb5ccb54dbeae2f0c95fe9c70c",
+    "snapshot_note": "Taken from the working tree after the orchestrator zhanggui was retired; source_head stays null until this catalog is committed.",
+    "sha256": "54103fff54bd18323e56e3c6a02a17f81d23b619f72999e172fedd3edc457bbd",
     "entries": [
-      {
-        "name": "zhanggui",
-        "description": "Owns one development request end-to-end — resolves open design decisions, plans the path, implements with tests, and carries the work to verified delivery. Use when a request hands over whole ownership of the job, when multiple modules, packages or deliverables are named at once and nobody has decided how the work is split, when a previous session stopped mid-task and its checkpoint must be resumed through verified delivery, when several independent pieces have to run concurrently, or when unresolved design decisions block implementation of a feature, migration or redesign.",
-        "implicit": true
-      },
       {
         "name": "zhanggui-systematic-debugging",
         "description": "Traces a failure to its root cause with evidence before any fix is written, then guards the finding with a regression test. Use when a test failure, production bug, build failure, integration failure, performance problem, or otherwise unexpected behavior needs its root cause found, including when earlier fix attempts did not hold or the problem is still not understood, even when it looks like a flaky test, a config difference, or an environment problem.",

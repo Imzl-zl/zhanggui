@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "zhanggui",
   "displayName": "Zhanggui（掌柜）",
-  "version": "0.11.0",
-  "description": "Seven strict Agent Skills: the Zhanggui selective-hybrid orchestrator, four dual-mode engineering leaves, and the standalone setup-collaboration-files and decision-notes collaboration pair.",
+  "version": "0.12.0",
+  "description": "Six strict, self-contained Agent Skills: four zhanggui-* engineering skills and the standalone setup-collaboration-files and decision-notes collaboration pair.",
   "author": {
     "name": "zhanglu",
     "url": "https://github.com/Imzl-zl"

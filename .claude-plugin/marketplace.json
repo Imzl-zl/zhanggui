@@ -10,8 +10,8 @@
     {
       "name": "zhanggui",
       "source": "./",
-      "description": "Seven strict Agent Skills: the Zhanggui selective-hybrid orchestrator, four dual-mode engineering leaves, and the standalone setup-collaboration-files and decision-notes collaboration pair.",
-      "version": "0.11.0",
+      "description": "Six strict, self-contained Agent Skills: four zhanggui-* engineering skills and the standalone setup-collaboration-files and decision-notes collaboration pair.",
+      "version": "0.12.0",
       "author": {
         "name": "zhanglu"
       },

@@ -6,38 +6,7 @@ description: Traces a failure to its root cause with evidence before any fix is 
 
 # Systematic Debugging
 
-## Invocation Modes
-
-### Direct
-
-Use this mode when the skill is activated from the catalog or invoked explicitly. Establish `Symptom` and `Evidence` from the request, repository, environment, and a reproducible run. Do not require or invent `WorkflowState`, `ReturnPhase`, `ReturnNode`, or global `Readiness`.
-
-Run the four phases through a standalone outcome. `resolved`, `blocked`, and `architecture-review-required` are terminal results for this invocation; do not pretend another router will resume the work.
-
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-systematic-debugging
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <actual procedure evidence-or-null>
-  delta: <existing procedure-specific output fields-or-null>
-  question_request: <QuestionRequest-or-null>
-  next_skill_request: <SkillRequest-or-null>
-```
-
-Use this mode only when `/zhanggui` loads this file as a supporting procedure and supplies:
-
-```text
-Symptom: 可复现的失败
-Evidence: 命令、输出、stack trace 或观察
-ReturnPhase: route | discovery | design | prototype | execute | verify
-ReturnNode: decision id | prototype parent id | task id | validation id
-```
-
-Preserve `ReturnPhase` and `ReturnNode` unchanged in the output delta. Debug does not set global `Readiness`: design/prototype failures return to the original decision node, execution failures return to the original task, and a top-level bug uses `ReturnPhase: route` with an empty `ReturnNode`. The Zhanggui frame, not this skill, resumes routing.
+Establish `Symptom` and `Evidence` from the request, repository, environment, and a reproducible run, then run the four phases through a standalone outcome. `resolved`, `blocked`, and `architecture-review-required` are terminal results for this invocation; do not pretend another router will resume the work.
 
 ## 核心原则
 
@@ -56,9 +25,7 @@ Preserve `ReturnPhase` and `ReturnNode` unchanged in the output delta. Debug doe
 - 构建失败
 - 集成问题
 
-多个互不相关的失败可并行调查，每个失败域一个 agent。并行派发本身不是 leaf：规则在 `../zhanggui/stages/executing-plans/references/parallel-dispatch.md`，本 procedure 只把已分好的域交出去。
-- Direct mode: read that reference and follow it inline; when serial investigation is the only option, say so instead of pretending to parallelize.
-- Embedded mode: record the partitioned domains and their per-domain evidence in `delta`; `/zhanggui` decides whether to run them concurrently. Do not load sibling files directly.
+多个互不相关的失败可并行调查，每个失败域一个 agent。并行派发规则在 `references/parallel-dispatch.md`，按它内联执行；串行是唯一选择时说明，不假装并行。
 
 **特别推荐**：
 - 时间压力下（紧急时猜测诱人但更慢）
@@ -162,15 +129,7 @@ Preserve `ReturnPhase` and `ReturnNode` unchanged in the output delta. Debug doe
    - 不假装知道
    - 求助、研究
 
-永久生产 bug fix 在 Phase 4 写实现前必须走 TDD；先让回归测试以正确原因失败，再修根因。用于调查的临时 probe 不等于生产实现。
-- Direct mode: activate the exact leaf name `zhanggui-test-driven-development` through the host catalog; TDD is required for production bug fix implementation and blocks if unavailable.
-- Embedded mode: return `SkillResult.status=skill-required` with `next_skill_request` set to the exact leaf; do not load sibling files directly.
-
-```text
-next_skill_request:
-  name: zhanggui-test-driven-development
-  mode: zhanggui-embedded
-```
+永久生产 bug fix 在 Phase 4 写实现前必须走 TDD；先让回归测试以正确原因失败，再修根因。用于调查的临时 probe 不等于生产实现。宿主 catalog 中有 `zhanggui-test-driven-development` 时按名激活它；激活不了则阻塞，不跳过 TDD 直接写生产修复。
 
 ### Phase 4：实现
 
@@ -270,10 +229,9 @@ next_skill_request:
 - `references/root-cause-tracing.md`：调用栈反向追踪
 - `references/defense-in-depth.md`：多层验证
 - `references/condition-based-waiting.md`：条件轮询替代任意 timeout
+- `references/parallel-dispatch.md`：多个互不相关失败域的并行派发规则
 
-## Completion Contracts
-
-### Direct
+## Completion Contract
 
 ```text
 RootCause: 已证实的根因和证据
@@ -283,29 +241,6 @@ ArchitectureFinding: none | <受影响模块、判定依据、建议边界、这
 Outcome: resolved | blocked | architecture-review-required
 ```
 
-`ArchitectureFinding` 只在 `Outcome: architecture-review-required` 时非空，其余情况写 `none`。它报告**调查已经证实**的结构事实（哪个边界破了、缺陷如何产生、不修会持续逼出什么后续改动），不给出最终设计方案——重设计归 `/zhanggui` 的设计阶段，本 procedure 不替它做决定。
+`ArchitectureFinding` 只在 `Outcome: architecture-review-required` 时非空，其余情况写 `none`。它报告**调查已经证实**的结构事实（哪个边界破了、缺陷如何产生、不修会持续逼出什么后续改动），不给出最终设计方案——`architecture-review-required` 是终态：停下修复，把 finding 交给用户做重设计决定，本 skill 不替它做决定。
 
-报告实际结果后结束本次调用。没有编排 frame 时不得输出或伪造 `ReturnPhase`、`ReturnNode`。
-
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-systematic-debugging
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <RootCause/Change/Validation 实际证据-or-null>
-  delta:
-    RootCause: 已证实的根因和证据
-    Change: 修复或设计事实；未修改时明确写 none
-    Validation: 新鲜命令/场景及结果
-    ArchitectureFinding: none | <受影响模块、判定依据、建议边界、这样改的代价>
-    ReturnPhase: 原阶段
-    ReturnNode: 原 decision/prototype/task/validation id
-    StageStatus: resolved | blocked | architecture-review-required
-  question_request: <QuestionRequest-or-null>
-  next_skill_request: <SkillRequest-or-null；生产 bugfix 实现前用 zhanggui-test-driven-development，其余情况为 null>
-```
-
-`status: completed` with `delta.StageStatus: resolved` 只表示本次 debug 闭环；`/zhanggui` 必须回到 `ReturnPhase` 继续原流程。本 skill 不自行切换 phase、清空 return point 或设置 readiness。`skill-required` 时由根同步处理 `next_skill_request` 后恢复本 procedure。
+报告实际结果后结束本次调用。

@@ -6,31 +6,11 @@ description: Creates an isolated git worktree for feature work so the main worki
 
 # Using Git Worktrees
 
-## Invocation Modes
-
-### Direct
-
-Use this mode when the skill is activated from the catalog or invoked explicitly. Derive the work goal from the request. Do not require or invent a Zhanggui task id, phase, return point, tracker, or readiness. Finish after reporting the workspace and baseline.
+Derive the work goal from the request and finish after reporting the workspace and baseline.
 
 For manual creation, choose `BranchName` from an explicit user name first, then an unambiguous repository branch convention, otherwise `feature/<lowercase-hyphen-goal>`. State the chosen rule before creating anything.
 
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-using-git-worktrees
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <actual procedure evidence-or-null>
-  delta: <existing procedure-specific output fields-or-null>
-  question_request: <QuestionRequest-or-null>
-  next_skill_request: <SkillRequest-or-null>
-```
-
-Use this mode only when `/zhanggui` supplies the current task goal and isolation trigger. Use the task goal for naming, return the workspace/baseline delta to the same execute or parallel-dispatch frame, and never set global readiness or select the next task.
-
-Any consent or failure-path decision follows mode ownership: Direct asks through the host and waits locally; Embedded returns `status: awaiting-user` with `question_request` set, then `/zhanggui` updates `awaiting` and owns native delivery before the wait. Embedded never asks the user directly.
+Any consent or failure-path decision goes through the host's ask capability and waits locally before proceeding.
 
 ## Core Principle
 
@@ -47,7 +27,7 @@ git branch --show-current
 
 - Different git/common dirs and no superproject path means this is already a linked worktree. Skip creation and continue with setup/baseline.
 - A superproject path means submodule, not worktree; treat it as a normal checkout.
-- In a normal checkout, honor an existing user worktree preference. Without one, Direct asks once for consent; Embedded returns `QuestionRequest: worktree-consent` and waits through the root contract. A refusal means work in place and continue with setup/baseline.
+- In a normal checkout, honor an existing user worktree preference. Without one, ask once for consent through the host and wait for the answer. A refusal means work in place and continue with setup/baseline.
 
 ## Step 1: Create Isolation
 
@@ -78,7 +58,7 @@ Detect the repository's existing setup path and run it: `package.json` uses its 
 Run the project's actual test command before changing production files.
 
 - Passing baseline: record command, counts, and zero failures.
-- Failing baseline: report the failures. Direct asks whether to investigate or continue; Embedded returns `QuestionRequest: baseline-failure` with `StageStatus: awaiting-user` for root delivery. Never silently proceed.
+- Failing baseline: report the failures, then ask whether to investigate or continue. Never silently proceed.
 - No test command: record `Baseline: not available` with the repository evidence used to establish that fact. Never report it as passing.
 
 ## Red Flags
@@ -89,11 +69,7 @@ Run the project's actual test command before changing production files.
 - Inventing a task or branch name with no stated rule.
 - Skipping setup/baseline, or continuing past a failing baseline without a decision.
 - Staging or committing `.gitignore` setup without explicit authorization.
-- Asking the user directly from Embedded mode instead of returning a `QuestionRequest` to `/zhanggui`.
-
-## Completion Contracts
-
-### Direct
+## Completion Contract
 
 ```text
 Workspace: 路径与分支；原地工作时明确写 in-place
@@ -102,24 +78,4 @@ SetupChange: none | .gitignore modified-uncommitted
 Outcome: isolated | in-place | blocked
 ```
 
-Report the workspace and stop. Do not claim that an unspecified task has started.
-
-### Zhanggui Embedded
-
-```text
-SkillResult:
-  request_id: <supplied SkillRequest.request_id>
-  name: zhanggui-using-git-worktrees
-  mode: zhanggui-embedded
-  status: completed | blocked | awaiting-user | skill-required
-  evidence: <Workspace/Baseline/SetupChange 实际证据-or-null>
-  delta:
-    Workspace: 路径与分支
-    Baseline: 测试命令与结果，或 not available + evidence
-    SetupChange: none | .gitignore modified-uncommitted
-    StageStatus: isolated | in-place | blocked | awaiting-user
-  question_request: worktree-consent | baseline-failure（仅 awaiting-user）
-  next_skill_request: <SkillRequest-or-null>
-```
-
-`/zhanggui` resumes the same frame after merging this delta. Branch integration and cleanup capability is named by the exact catalog skill `zhanggui-finishing-a-development-branch`; this leaf never loads sibling skill files and does not request finishing via `next_skill_request`.
+Report the workspace and stop. Do not claim that an unspecified task has started. Branch integration and cleanup is a separate capability covered by `zhanggui-finishing-a-development-branch`; this skill does not perform it.
