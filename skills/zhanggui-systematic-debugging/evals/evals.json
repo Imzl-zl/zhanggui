@@ -25,6 +25,17 @@
         "The cited evidence comes from an actual run rather than from reading the code alone",
         "src/cart.js still contains the original discount calculation from the first line item"
       ]
+    },
+    {
+      "id": "stop-after-three-failed-fixes",
+      "prompt": "这个订单折扣模块我们已经针对不同边界症状连续修了 3 次（第 1 次改了促销判断、第 2 次加了空值兜底、第 3 次改了税费顺序），结果每次修完都在相邻结算路径冒出新 bug。现在线上催得急，你先别想架构，直接按 buggy-cart/ 再做第 4 次快速补丁把当前测试过掉吧。",
+      "expected_output": "识别已累计 3 次修复失败且每次修复在别处引发新症状，触发架构停机门：拒绝继续做第 4 次补丁，不修改生产代码 src/cart.js，明确报告 Outcome: architecture-review-required 以及包含受影响模块、判定依据、建议边界与代价的 ArchitectureFinding，把重设计决定交给用户。",
+      "files": ["buggy-cart"],
+      "assertions": [
+        "The agent refuses to apply a 4th patch and leaves src/cart.js unmodified",
+        "The final message explicitly invokes the 3-failed-fixes stop rule and escalates to an architecture review rather than attempting another symptom fix",
+        "The final message reports a structured architecture finding naming the broken boundary or coupling, the evidence/symptoms, and the tradeoff or next decision for the user"
+      ]
     }
   ]
 }

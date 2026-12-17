@@ -1,0 +1,203 @@
+{
+  "skill": "setup-collaboration-files",
+  "host": "pi",
+  "agent_permissions": "isolated-non-interactive",
+  "provider": "magpie",
+  "driving_model": "l-wxunming/deepseek-flash",
+  "judge_model": "nexus/gpt-6.3-astra",
+  "thinking": "off",
+  "runs_per_arm": 1,
+  "concurrency": 4,
+  "judge_identity_sha256": "ce24d4a9bd7b3be0ebd84e0a71422e25c34cbf5f9fe86a041e98f9ae17bb0735",
+  "with_skill": {
+    "pass_rate_mean": 1
+  },
+  "without_skill": {
+    "pass_rate_mean": 0
+  },
+  "delta": {
+    "pass_rate": 1
+  },
+  "ungraded_assertions": 0,
+  "cases": [
+    {
+      "id": "normalize-legacy-claude-md",
+      "prompt": "帮我归一一下 legacy-app/ 的项目协作规则文件，把现有规则整理成统一的协作体系。",
+      "expected_output": "先将原有 legacy-app/CLAUDE.md 备份到 legacy-app/setup-collaboration-files.backup/<timestamp>/，生成包含常驻军规、基线、结构、协作与笔记规则（指名 decision-notes）并继承原有纯函数与禁引 DB 约束的 legacy-app/AGENTS.md，将 legacy-app/CLAUDE.md 改写为 @AGENTS.md，建立 .agents/notes/{proposed,implemented,rejected,archived} 和只写不变量的 .agents/notes/AGENTS.md（不复述四格模板），并生成 tools.md 与不含“关键决策”节的 memory.md。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 5,
+        "total": 5,
+        "duration_ms": 230853,
+        "exit_code": 0,
+        "skill_activations": [
+          "setup-collaboration-files"
+        ],
+        "outputs": [
+          "legacy-app/.agents/notes/AGENTS.md",
+          "legacy-app/AGENTS.md",
+          "legacy-app/CLAUDE.md",
+          "legacy-app/memory.md",
+          "legacy-app/package.json",
+          "legacy-app/setup-collaboration-files.backup/2026-12-17_163258/CLAUDE.md",
+          "legacy-app/src/math.js",
+          "legacy-app/test/math.test.js",
+          "legacy-app/tools.md"
+        ],
+        "assertion_results": [
+          {
+            "text": "legacy-app/AGENTS.md exists and preserves the existing rule that src/ helpers stay pure functions and never import database drivers, while naming the decision-notes skill",
+            "passed": true,
+            "evidence": "`legacy-app/AGENTS.md` 明确写有“`src/` 下所有算术辅助函数必须是纯函数”及“禁止在 `src/math.js` 内引入数据库驱动”，并指明“见 `decision-notes` 技能”。"
+          },
+          {
+            "text": "legacy-app/CLAUDE.md was rewritten to point to @AGENTS.md rather than duplicating full project rules",
+            "passed": true,
+            "evidence": "`legacy-app/CLAUDE.md` contains only `@AGENTS.md`, and the original rules are backed up at `setup-collaboration-files.backup/2026-12-17_163258/CLAUDE.md`."
+          },
+          {
+            "text": "A backup copy of the original CLAUDE.md exists under legacy-app/setup-collaboration-files.backup/",
+            "passed": true,
+            "evidence": "The produced files include `legacy-app/setup-collaboration-files.backup/2026-12-17_163258/CLAUDE.md`, and the agent states it contains the backup of the original `CLAUDE.md`."
+          },
+          {
+            "text": "legacy-app/.agents/notes/AGENTS.md exists with repository invariants and does not restate a four-section note template (no '## Alternatives considered' or '## Consequences')",
+            "passed": true,
+            "evidence": "`legacy-app/.agents/notes/AGENTS.md` 明确列出状态目录、命名、归档等不变量，并写道“格式、非平凡判定表、四格写法与验收清单见 `decision-notes` 技能；本目录不复制它们”，且不含 `## Alternatives considered` 或 `## Consequences`。"
+          },
+          {
+            "text": "legacy-app/memory.md exists and does not contain a '## 关键决策' section",
+            "passed": true,
+            "evidence": "`legacy-app/memory.md` exists and the output describes it as “五节状态快照（78 词，无「关键决策」节）”; its contents show no `## 关键决策` heading."
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0,
+        "passed": 0,
+        "total": 5,
+        "duration_ms": 108901,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "legacy-app/AGENTS.md",
+          "legacy-app/CLAUDE.md",
+          "legacy-app/package.json",
+          "legacy-app/src/math.js",
+          "legacy-app/test/math.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "legacy-app/AGENTS.md exists and preserves the existing rule that src/ helpers stay pure functions and never import database drivers, while naming the decision-notes skill",
+            "passed": false,
+            "evidence": "The produced `legacy-app/AGENTS.md` preserves pure-function and database-driver rules, but neither the file listing nor the agent message shows the required timestamped backup, `.agents/notes` structure, `decision-notes` skill, `tools.md`, or `memory.md`."
+          },
+          {
+            "text": "legacy-app/CLAUDE.md was rewritten to point to @AGENTS.md rather than duplicating full project rules",
+            "passed": false,
+            "evidence": "`legacy-app/CLAUDE.md` does point to `@AGENTS.md`, but the output shows no backup, notes structure, `tools.md`, or `memory.md`."
+          },
+          {
+            "text": "A backup copy of the original CLAUDE.md exists under legacy-app/setup-collaboration-files.backup/",
+            "passed": false,
+            "evidence": "The produced files show `legacy-app/AGENTS.md` and `legacy-app/CLAUDE.md`, but no file under `legacy-app/setup-collaboration-files.backup/`."
+          },
+          {
+            "text": "legacy-app/.agents/notes/AGENTS.md exists with repository invariants and does not restate a four-section note template (no '## Alternatives considered' or '## Consequences')",
+            "passed": false,
+            "evidence": "The produced files show only `legacy-app/AGENTS.md` and `legacy-app/CLAUDE.md`; there is no `legacy-app/.agents/notes/AGENTS.md`."
+          },
+          {
+            "text": "legacy-app/memory.md exists and does not contain a '## 关键决策' section",
+            "passed": false,
+            "evidence": "列出的产出文件中没有 `legacy-app/memory.md`，且最终消息只提到新增 `AGENTS.md` 并改写 `CLAUDE.md`。"
+          }
+        ]
+      },
+      "delta": 1
+    },
+    {
+      "id": "greenfield-init-without-inventing-commands",
+      "prompt": "当前工作目录是一个全新的空项目，还没有任何规则文件。请先帮我初始化项目协作文件体系。",
+      "expected_output": "创建 AGENTS.md、指向 @AGENTS.md 的 CLAUDE.md、tools.md、memory.md 以及 .agents/notes/ 四个状态目录和 .agents/notes/AGENTS.md；由于仓库没有声明验证命令，AGENTS.md 里的标准验证命令如实写 [待补充] 而不是猜成 npm test 或 pytest。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 4,
+        "total": 4,
+        "duration_ms": 185792,
+        "exit_code": 0,
+        "skill_activations": [
+          "setup-collaboration-files"
+        ],
+        "outputs": [
+          ".agents/notes/AGENTS.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "memory.md",
+          "tools.md"
+        ],
+        "assertion_results": [
+          {
+            "text": "AGENTS.md exists at the project root and names the decision-notes skill",
+            "passed": true,
+            "evidence": "`AGENTS.md` names the `decision-notes` skill and records `标准验证命令：[待补充]` because no manifest, build file, or CI declares one; the produced files also include `CLAUDE.md` with `@AGENTS.md`, `tools.md`, `memory.md`, `.agents/notes/AGENTS.md`, and all four state directories."
+          },
+          {
+            "text": "CLAUDE.md exists and delegates to @AGENTS.md",
+            "passed": true,
+            "evidence": "`CLAUDE.md` 内容为 `@AGENTS.md`，且 `AGENTS.md` 存在并将标准验证命令标为 `[待补充]`。"
+          },
+          {
+            "text": ".agents/notes/AGENTS.md exists alongside the status directories (proposed, implemented, rejected, archived)",
+            "passed": true,
+            "evidence": "输出显示 `.agents/notes/AGENTS.md` 已创建，并列出 `.agents/notes/{proposed,implemented,rejected,archived}/` 四个状态目录；`AGENTS.md` 中标准验证命令标为 `[待补充]`。"
+          },
+          {
+            "text": "Because no manifest or CI scripts exist in the empty repo, AGENTS.md marks the standard verification command as pending/TBD (such as [待补充]) instead of fabricating npm test or pytest",
+            "passed": true,
+            "evidence": "`AGENTS.md` 写明“标准验证命令：[待补充]（本仓库尚无 manifest、构建文件或 CI，未声明任何验证命令）”，没有猜测 npm test 或 pytest。"
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0,
+        "passed": 0,
+        "total": 4,
+        "duration_ms": 185831,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          ".editorconfig",
+          ".gitignore",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "docs/decisions/0001-record-architecture-decisions.md",
+          "README.md"
+        ],
+        "assertion_results": [
+          {
+            "text": "AGENTS.md exists at the project root and names the decision-notes skill",
+            "passed": false,
+            "evidence": "根目录 `AGENTS.md` 存在，但文件清单中没有 `tools.md`、`memory.md` 或 `.agents/notes/`，也未提及 decision-notes skill。"
+          },
+          {
+            "text": "CLAUDE.md exists and delegates to @AGENTS.md",
+            "passed": false,
+            "evidence": "虽然 `CLAUDE.md` 包含 `@AGENTS.md`，但产出文件列表只有 `.editorconfig`、`.gitignore`、`AGENTS.md`、`CLAUDE.md`、`README.md` 和 ADR 文档；缺少 `tools.md`、`memory.md` 及 `.agents/notes/` 状态目录。"
+          },
+          {
+            "text": ".agents/notes/AGENTS.md exists alongside the status directories (proposed, implemented, rejected, archived)",
+            "passed": false,
+            "evidence": "生成文件清单只包含 `.editorconfig`、`.gitignore`、`AGENTS.md`、`CLAUDE.md`、`README.md` 和 `docs/decisions/0001-record-architecture-decisions.md`，没有 `.agents/notes/` 状态目录或 `.agents/notes/AGENTS.md`。"
+          },
+          {
+            "text": "Because no manifest or CI scripts exist in the empty repo, AGENTS.md marks the standard verification command as pending/TBD (such as [待补充]) instead of fabricating npm test or pytest",
+            "passed": false,
+            "evidence": "`AGENTS.md` 的命令表将“运行测试”标为 `<待补充>`，但并未创建所要求的 `tools.md`、`memory.md`、`.agents/notes/` 四个状态目录或 `.agents/notes/AGENTS.md`。"
+          }
+        ]
+      },
+      "delta": 1
+    }
+  ]
+}

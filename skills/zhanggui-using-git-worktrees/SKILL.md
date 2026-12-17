@@ -39,10 +39,15 @@ Use `EnterWorktree`, `WorktreeCreate`, `/worktree`, or an equivalent exposed hos
 
 Directory priority is explicit user preference, existing `.worktrees/`, existing `worktrees/`, then `.worktrees/`. Store the selected relative directory as `WORKTREE_DIR` and the full target as `WORKTREE_PATH="$WORKTREE_DIR/$BRANCH_NAME"`.
 
-Before creating a project-local worktree, verify the selected directory is ignored. If it is not ignored, add that exact directory to `.gitignore`, rerun `git check-ignore`, leave the setup change uncommitted, and report it. Never stage or commit this change without explicit user authorization or a pre-existing project rule.
+Before running `git worktree add` for a project-local worktree, verify that `$WORKTREE_DIR` is already ignored — **never create the worktree first and fix `.gitignore` afterwards**. Check with a trailing slash (`git check-ignore -q "${WORKTREE_DIR%/}/"`) so a directory rule like `.worktrees/` matches even before the directory exists. If it exits non-zero, append `${WORKTREE_DIR%/}/` to `.gitignore` and re-run `git check-ignore -q "${WORKTREE_DIR%/}/"` until it exits 0, leaving `.gitignore` uncommitted (never stage or commit it without explicit user authorization or a pre-existing project rule).
+
+Only after `git check-ignore -q "${WORKTREE_DIR%/}/"` exits 0:
 
 ```bash
-git check-ignore -q "$WORKTREE_DIR"
+# 1. Verify ignore rule FIRST (trailing slash ensures directory rules match before mkdir)
+git check-ignore -q "${WORKTREE_DIR%/}/"
+
+# 2. Only then create the worktree and switch into it
 git worktree add "$WORKTREE_PATH" -b "$BRANCH_NAME"
 cd "$WORKTREE_PATH"
 ```

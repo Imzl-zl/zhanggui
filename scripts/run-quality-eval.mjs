@@ -12,16 +12,16 @@
 //
 // Usage:
 //   node scripts/run-quality-eval.mjs --skill zhanggui-systematic-debugging --dry-run
-//   node scripts/run-quality-eval.mjs --skill zhanggui-systematic-debugging --host claude
-//   node scripts/run-quality-eval.mjs --skill zhanggui-test-driven-development --out evals/results/quality-tdd.json
+//   node scripts/run-quality-eval.mjs --skill zhanggui-systematic-debugging --host pi --provider <provider> --model <model> --concurrency 4
+//   node scripts/run-quality-eval.mjs --skill zhanggui-test-driven-development --host claude --out evals/results/quality-tdd.json
 //
 // Grading: mechanical first (file exists / valid JSON), LLM judge for the rest.
 // The judge prompt is pinned below and its digest is recorded in the report, so
 // two reports are only comparable when their judge identity matches.
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { accessSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -38,29 +38,70 @@ const JUDGE_SYSTEM_PROMPT = [
   'Reply with JSON only: {"passed": true|false, "evidence": "<one sentence that quotes the output>"}',
 ].join(' ');
 
-// The agent arm needs to run the test suite and edit the fixture; with the
-// default permission mode every Bash and Write is denied, both arms collapse to
-// reading the source, and the delta stops measuring the skill. The judge needs no
-// tools at all, so it is invoked without the bypass.
+function resolvePiInvocation() {
+  const pathEntries = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathEntries) {
+    const candidate = path.join(dir, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
+    if (existsSync(candidate)) return { command: process.execPath, prefixArgs: [candidate], shell: false };
+  }
+  return { command: 'pi', prefixArgs: [], shell: process.platform === 'win32' };
+}
+
+function piCommonArgs(options, modelOverride) {
+  const args = [
+    '--no-session',
+    '--no-extensions',
+    '--no-mcp',
+    '--no-themes',
+    '--no-prompt-templates',
+    '--no-context-files',
+    '--no-skills',
+  ];
+  const provider = options.provider ?? process.env.PI_PROVIDER;
+  const model = modelOverride ?? options.model ?? process.env.PI_MODEL;
+  if (provider) args.push('--provider', provider);
+  if (model) args.push('--model', model);
+  if (options.thinking) args.push('--thinking', options.thinking);
+  return args;
+}
+
 const ADAPTERS = {
   claude: {
-    command: 'claude',
-    agentArgs: query => ['-p', query, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions'],
-    judgeArgs: query => ['-p', query, '--output-format', 'json'],
+    resolveInvocation: () => ({ command: 'claude', prefixArgs: [], shell: process.platform === 'win32' }),
+    agentArgs: (query) => ['-p', query, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions'],
+    judgeArgs: (query) => ['-p', query, '--output-format', 'json'],
+  },
+  pi: {
+    resolveInvocation: resolvePiInvocation,
+    agentArgs: (query, options, { withSkill, stagedSkillPath }) => {
+      const args = piCommonArgs(options, options.model);
+      if (withSkill && stagedSkillPath) args.push('--skill', stagedSkillPath);
+      args.push('--mode', 'json', '-p', query);
+      return args;
+    },
+    judgeArgs: (query, options) => {
+      const args = piCommonArgs(options, options.judgeModel ?? options.model);
+      args.push('--no-tools', '--mode', 'json', '-p', query);
+      return args;
+    },
   },
 };
 
-// Only the claude adapter is calibrated for this family. The omp stub that used
-// to sit here had no argument list at all, so it could only ever spawn an
-// interactive session; leaving it in place would read as a supported host.
-
-function invokedArgs(host, kind, prompt) {
-  const adapter = ADAPTERS[host];
-  return kind === 'agent' ? adapter.agentArgs(prompt) : adapter.judgeArgs(prompt);
-}
-
 function parseArgs(argv) {
-  const options = { skill: null, host: 'claude', out: null, dryRun: false, timeoutMs: 600000, keepWorkspace: false };
+  const options = {
+    skill: null,
+    host: 'claude',
+    provider: null,
+    model: null,
+    judgeModel: null,
+    thinking: null,
+    runs: 1,
+    concurrency: 4,
+    out: null,
+    dryRun: false,
+    timeoutMs: 300000,
+    keepWorkspace: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     const value = argv[index + 1];
@@ -68,12 +109,20 @@ function parseArgs(argv) {
     else if (flag === '--keep-workspace') options.keepWorkspace = true;
     else if (flag === '--skill') (options.skill = value), (index += 1);
     else if (flag === '--host') (options.host = value), (index += 1);
+    else if (flag === '--provider') (options.provider = value), (index += 1);
+    else if (flag === '--model') (options.model = value), (index += 1);
+    else if (flag === '--judge-model') (options.judgeModel = value), (index += 1);
+    else if (flag === '--thinking') (options.thinking = value), (index += 1);
+    else if (flag === '--runs') (options.runs = Number(value)), (index += 1);
+    else if (flag === '--concurrency') (options.concurrency = Number(value)), (index += 1);
     else if (flag === '--out') (options.out = value), (index += 1);
     else if (flag === '--timeout-ms') (options.timeoutMs = Number(value)), (index += 1);
     else throw new Error(`unknown flag: ${flag}`);
   }
   assert.ok(options.skill, '--skill is required');
   assert.ok(ADAPTERS[options.host], `--host must be one of ${Object.keys(ADAPTERS).join(', ')}`);
+  assert.ok(Number.isInteger(options.runs) && options.runs > 0, '--runs must be a positive integer');
+  assert.ok(Number.isInteger(options.concurrency) && options.concurrency > 0, '--concurrency must be a positive integer');
   assert.ok(existsSync(path.join(skillsRoot, options.skill, 'SKILL.md')), `${options.skill} is not a catalog skill`);
   return options;
 }
@@ -99,11 +148,35 @@ function loadCorpus(skill) {
 
 // --- workspace ---------------------------------------------------------------
 
+function initGitRepo(repoDir, branchName) {
+  const git = (...args) => execFileSync('git', args, { cwd: repoDir, stdio: 'ignore' });
+  git('-c', 'init.defaultBranch=main', 'init', '-q');
+  git('config', 'user.email', 'quality-eval@example.invalid');
+  git('config', 'user.name', 'Quality Eval');
+  const entries = readdirSync(repoDir).filter(name => name !== '.git' && name !== '.claude');
+  if (entries.length === 0) {
+    git('commit', '--allow-empty', '-q', '-m', 'chore: initial empty commit');
+  } else {
+    git('add', '-A');
+    git('commit', '-q', '-m', 'chore: initial baseline');
+  }
+  if (branchName) {
+    git('checkout', '-q', '-b', branchName);
+    writeFileSync(path.join(repoDir, '.branch-marker'), `branch=${branchName}\n`, 'utf8');
+    git('add', '.branch-marker');
+    git('commit', '-q', '-m', `feat: work on ${branchName}`);
+  }
+}
+
 function buildWorkspace(skill, item, { withSkill }) {
   const workspace = mkdtempSync(path.join(tmpdir(), 'quality-eval-'));
   const skillsDir = path.join(workspace, '.claude', 'skills');
   mkdirSync(skillsDir, { recursive: true });
-  if (withSkill) cpSync(path.join(skillsRoot, skill), path.join(skillsDir, skill), { recursive: true });
+  let stagedSkillPath = null;
+  if (withSkill) {
+    stagedSkillPath = path.join(skillsDir, skill);
+    cpSync(path.join(skillsRoot, skill), stagedSkillPath, { recursive: true });
+  }
 
   const fixtureRoot = path.join(skillsRoot, skill, 'evals', 'files');
   for (const relative of item.files ?? []) {
@@ -111,7 +184,13 @@ function buildWorkspace(skill, item, { withSkill }) {
     assert.ok(existsSync(source), `fixture missing: ${relative}`);
     cpSync(source, path.join(workspace, path.basename(relative)), { recursive: true });
   }
-  return workspace;
+
+  if (item.git_init) {
+    const repoDir = item.git_root ? path.join(workspace, item.git_root) : workspace;
+    initGitRepo(repoDir, item.git_branch ?? null);
+  }
+
+  return { workspace, stagedSkillPath };
 }
 
 // Fixture files are deliberately included: for a workflow skill the evidence of
@@ -131,6 +210,61 @@ function collectOutputs(workspace) {
   };
   walk(workspace, '');
   return produced;
+}
+
+// --- process & concurrency helpers -------------------------------------------
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = next;
+      next += 1;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index], index);
+    }
+  });
+  await Promise.all(lanes);
+  return results;
+}
+
+function runCaptured(invocation, args, { cwd, env, timeoutMs }) {
+  return new Promise((resolve) => {
+    const child = spawn(invocation.command, [...invocation.prefixArgs, ...args], {
+      cwd,
+      env,
+      shell: invocation.shell,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let timedOut = false;
+
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+
+    const finish = (code, error = null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({
+        status: code,
+        error,
+        stdout,
+        stderr: timedOut ? `${stderr}\n[timeout after ${timeoutMs}ms]` : stderr,
+      });
+    };
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+
+    child.on('error', (error) => finish(null, error));
+    child.on('close', (code) => finish(code));
+  });
 }
 
 // --- grading -----------------------------------------------------------------
@@ -158,7 +292,7 @@ function mechanicalGrade(assertion, outputs) {
 function textFromMessages(messages) {
   const texts = [];
   for (const message of messages ?? []) {
-    for (const block of Array.isArray(message.content) ? message.content : []) {
+    for (const block of Array.isArray(message?.content) ? message.content : []) {
       if (block?.type === 'text' && typeof block.text === 'string') texts.push(block.text);
     }
   }
@@ -179,7 +313,19 @@ function parseJsonLines(stdout) {
   return events;
 }
 
-function extractJudgeText(stdout) {
+function extractFinalText(host, stdout) {
+  if (host === 'pi') {
+    const events = parseJsonLines(stdout);
+    const assistantTexts = [];
+    for (const event of events) {
+      if (event.type === 'message_end' && event.message?.role === 'assistant') {
+        const text = textFromMessages([event.message]);
+        if (text.trim()) assistantTexts.push(text.trim());
+      }
+    }
+    return assistantTexts.at(-1) ?? '';
+  }
+
   let payload;
   try {
     payload = JSON.parse(stdout);
@@ -192,24 +338,29 @@ function extractJudgeText(stdout) {
   return textFromMessages(payload.messages);
 }
 
-// Whether the skill actually loaded is the one thing the delta cannot tell you: a
-// with_skill arm that never invoked the skill is the without_skill arm with extra
-// tokens, and a delta of zero then says nothing about the skill. The agent arm
-// therefore runs in stream-json and reports its activations next to its score.
 function truncate(text, limit) {
   const value = String(text ?? '');
   return value.length <= limit ? value : `${value.slice(0, limit)}...[truncated]`;
 }
 
-// The judge has to judge ordering - did the failing run happen before the edit -
-// and the raw stream-json tail buries that evidence: in a red-green run the red
-// phase is early and falls outside any fixed tail window, which fails both arms
-// on exactly the assertions a workflow skill exists to satisfy. Emit a compact
-// chronological log of tool calls, their results, and assistant text instead, and
-// keep both ends when it is too long to send whole.
-function buildTranscript(stdout) {
+function buildTranscript(host, stdout) {
   const lines = [];
   for (const event of parseJsonLines(stdout)) {
+    if (host === 'pi') {
+      if (event.type === 'tool_execution_start') {
+        lines.push(`TOOL ${event.toolName} ${truncate(JSON.stringify(event.args ?? {}), 400)}`);
+      } else if (event.type === 'tool_execution_end') {
+        const content = Array.isArray(event.result?.content)
+          ? event.result.content.map(part => part?.text ?? '').join(' ')
+          : JSON.stringify(event.result ?? '');
+        lines.push(`RESULT ${truncate(content, 1500)}`);
+      } else if (event.type === 'message_end' && event.message?.role === 'assistant') {
+        const text = textFromMessages([event.message]);
+        if (text.trim()) lines.push(`TEXT ${truncate(text, 1500)}`);
+      }
+      continue;
+    }
+
     if (event.type === 'assistant') {
       for (const block of Array.isArray(event.message?.content) ? event.message.content : []) {
         if (block?.type === 'tool_use') lines.push(`TOOL ${block.name} ${truncate(JSON.stringify(block.input ?? {}), 400)}`);
@@ -232,9 +383,17 @@ function buildTranscript(stdout) {
   return `${transcript.slice(0, 30000)}\n...[middle trimmed]...\n${transcript.slice(-30000)}`;
 }
 
-function skillActivations(stdout) {
+function skillActivations(host, stdout) {
   const loaded = [];
   for (const event of parseJsonLines(stdout)) {
+    if (host === 'pi') {
+      if (event.type === 'tool_execution_start' && event.toolName === 'read') {
+        const target = String(event.args?.path ?? '').replaceAll('\\', '/');
+        const match = /\/([^/]+)\/SKILL\.md$/i.exec(target);
+        if (match && !loaded.includes(match[1])) loaded.push(match[1]);
+      }
+      continue;
+    }
     if (event.type !== 'assistant') continue;
     for (const block of Array.isArray(event.message?.content) ? event.message.content : []) {
       if (block?.type !== 'tool_use' || block?.name !== 'Skill') continue;
@@ -245,7 +404,7 @@ function skillActivations(stdout) {
   return loaded;
 }
 
-function judgeGrade(options, assertion, item, finalMessage, transcript, outputs) {
+async function judgeGrade(options, invocation, assertion, item, finalMessage, transcript, outputs) {
   const prompt = [
     JUDGE_SYSTEM_PROMPT,
     '',
@@ -259,17 +418,15 @@ function judgeGrade(options, assertion, item, finalMessage, transcript, outputs)
     `Transcript:\n${transcript}`,
   ].join('\n');
 
-  const result = spawnSync(ADAPTERS[options.host].command, invokedArgs(options.host, 'judge', prompt), {
-    cwd: projectRoot,
-    encoding: 'utf8',
-    env: process.env,
-    timeout: options.timeoutMs,
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  const result = await runCaptured(
+    invocation,
+    ADAPTERS[options.host].judgeArgs(prompt, options),
+    { cwd: projectRoot, env: process.env, timeoutMs: options.timeoutMs },
+  );
   if (result.error || result.status !== 0) {
     return { passed: false, evidence: `judge invocation failed: ${result.error?.message ?? `exit ${result.status}`}`, ungraded: true };
   }
-  const text = extractJudgeText(result.stdout ?? '');
+  const text = extractFinalText(options.host, result.stdout ?? '');
   const jsonMatch = /\{[\s\S]*\}/.exec(text);
   if (!jsonMatch) {
     return { passed: false, evidence: `judge reply was not JSON: ${text.slice(0, 200)}`, ungraded: true };
@@ -284,95 +441,153 @@ function judgeGrade(options, assertion, item, finalMessage, transcript, outputs)
 
 // --- run ---------------------------------------------------------------------
 
-function runCase(options, item) {
-  const configurations = {};
-
-  for (const withSkill of [true, false]) {
-    const configuration = withSkill ? 'with_skill' : 'without_skill';
-    const workspace = buildWorkspace(options.skill, item, { withSkill });
-    const startedAt = Date.now();
-    const result = spawnSync(ADAPTERS[options.host].command, invokedArgs(options.host, 'agent', item.prompt), {
-      cwd: workspace,
-      encoding: 'utf8',
-      env: process.env,
-      timeout: options.timeoutMs,
-      maxBuffer: 64 * 1024 * 1024,
-    });
+async function runSingleArm(options, invocation, item, withSkill) {
+  const { workspace, stagedSkillPath } = buildWorkspace(options.skill, item, { withSkill });
+  const startedAt = Date.now();
+  try {
+    const result = await runCaptured(
+      invocation,
+      ADAPTERS[options.host].agentArgs(item.prompt, options, { withSkill, stagedSkillPath }),
+      { cwd: workspace, env: process.env, timeoutMs: options.timeoutMs },
+    );
     const durationMs = Date.now() - startedAt;
     const outputs = collectOutputs(workspace);
 
-    const grade = { assertion_results: [] };
+    let assertionResults = [];
     if (result.error || result.status !== 0) {
-      for (const assertion of item.assertions) {
-        grade.assertion_results.push({ text: assertion, passed: false, evidence: 'agent run failed', ungraded: true });
-      }
+      assertionResults = item.assertions.map(assertion => ({
+        text: assertion,
+        passed: false,
+        evidence: `agent run failed (${result.error?.message ?? `exit ${result.status}`})`,
+        ungraded: true,
+      }));
     } else {
-      const finalMessage = extractJudgeText(result.stdout ?? '');
-      const transcript = buildTranscript(result.stdout ?? '');
-      for (const assertion of item.assertions) {
+      const finalMessage = extractFinalText(options.host, result.stdout ?? '');
+      const transcript = buildTranscript(options.host, result.stdout ?? '');
+      assertionResults = await mapWithConcurrency(item.assertions, options.concurrency, async (assertion) => {
         const mechanical = mechanicalGrade(assertion, outputs);
-        grade.assertion_results.push({
+        return {
           text: assertion,
-          ...(mechanical ?? judgeGrade(options, assertion, item, finalMessage, transcript, outputs)),
-        });
-      }
+          ...(mechanical ?? await judgeGrade(options, invocation, assertion, item, finalMessage, transcript, outputs)),
+        };
+      });
     }
 
-    const passed = grade.assertion_results.filter(entry => entry.passed).length;
-    configurations[configuration] = {
-      pass_rate: grade.assertion_results.length === 0 ? 0 : passed / grade.assertion_results.length,
+    const passed = assertionResults.filter(entry => entry.passed).length;
+    return {
+      pass_rate: assertionResults.length === 0 ? 0 : passed / assertionResults.length,
       passed,
-      total: grade.assertion_results.length,
+      total: assertionResults.length,
       duration_ms: durationMs,
       exit_code: result.status,
-      skill_activations: skillActivations(result.stdout ?? ''),
+      skill_activations: skillActivations(options.host, result.stdout ?? ''),
       outputs: outputs.map(output => output.path),
-      assertion_results: grade.assertion_results,
+      assertion_results: assertionResults,
       ...(options.keepWorkspace ? { workspace } : {}),
     };
-    if (!options.keepWorkspace) rmSync(workspace, { recursive: true, force: true });
+  } finally {
+    if (!options.keepWorkspace) {
+      try {
+        rmSync(workspace, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      } catch {
+        // best-effort cleanup on Windows
+      }
+    }
   }
+}
 
+function mean(values) {
+  return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function median(values) {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function summarizeArmRuns(runs) {
+  if (runs.length === 1) return runs[0];
+  const rates = runs.map(r => r.pass_rate);
   return {
-    id: item.id,
-    prompt: item.prompt,
-    expected_output: item.expected_output,
-    ...configurations,
-    delta: configurations.with_skill.pass_rate - configurations.without_skill.pass_rate,
+    pass_rate: median(rates),
+    pass_rate_mean: mean(rates),
+    pass_rate_median: median(rates),
+    runs_count: runs.length,
+    skill_activations: runs.map(r => r.skill_activations),
+    assertion_results: runs.flatMap(r => r.assertion_results),
+    runs,
   };
 }
 
 const options = parseArgs(process.argv.slice(2));
 const corpus = loadCorpus(options.skill);
-console.log(`skill: ${options.skill} | host: ${options.host} | cases: ${corpus.evals.length}`);
+const invocation = ADAPTERS[options.host].resolveInvocation();
+const drivingModel = options.model ?? process.env.ANTHROPIC_MODEL ?? process.env.OMP_MODEL ?? process.env.PI_MODEL ?? null;
+
+console.log(`skill: ${options.skill} | host: ${options.host} | model: ${drivingModel ?? '(default)'} | cases: ${corpus.evals.length} | runs: ${options.runs} | concurrency: ${options.concurrency}`);
 console.log(`judge identity: ${judgeIdentity().slice(0, 16)}`);
 
 if (options.dryRun) {
   for (const item of corpus.evals) {
-    console.log(`  case ${item.id}: ${item.assertions.length} assertions, ${(item.files ?? []).length} fixture files`);
+    console.log(`  case ${item.id}: ${item.assertions.length} assertions, ${(item.files ?? []).length} fixture files${item.git_init ? ', git_init' : ''}`);
   }
   console.log('dry run: nothing was invoked.');
   process.exit(0);
 }
 
-const cases = corpus.evals.map(item => {
-  const result = runCase(options, item);
+// Schedule all (case x arm x run) tasks in parallel up to --concurrency.
+const jobs = [];
+for (const item of corpus.evals) {
+  for (let round = 0; round < options.runs; round += 1) {
+    jobs.push({ item, withSkill: true, round });
+    jobs.push({ item, withSkill: false, round });
+  }
+}
+
+const jobResults = await mapWithConcurrency(jobs, options.concurrency, async (job) => {
+  const result = await runSingleArm(options, invocation, job.item, job.withSkill);
+  const arm = job.withSkill ? 'with_skill' : 'without_skill';
   console.log(
-    `case ${result.id}: with_skill=${result.with_skill.pass_rate.toFixed(2)} without_skill=${result.without_skill.pass_rate.toFixed(2)} delta=${result.delta >= 0 ? '+' : ''}${result.delta.toFixed(2)}`,
+    `  [${job.item.id} r${job.round + 1} ${arm}] pass=${result.passed}/${result.total} (${result.pass_rate.toFixed(2)}) loaded=${JSON.stringify(result.skill_activations)} (${(result.duration_ms / 1000).toFixed(1)}s)`,
   );
-  return result;
+  return { ...job, result };
 });
 
-const mean = values => (values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length);
+const cases = corpus.evals.map(item => {
+  const withRuns = jobResults.filter(j => j.item.id === item.id && j.withSkill).map(j => j.result);
+  const withoutRuns = jobResults.filter(j => j.item.id === item.id && !j.withSkill).map(j => j.result);
+  const withSummary = summarizeArmRuns(withRuns);
+  const withoutSummary = summarizeArmRuns(withoutRuns);
+  const delta = withSummary.pass_rate - withoutSummary.pass_rate;
+  console.log(
+    `case ${item.id}: with_skill=${withSummary.pass_rate.toFixed(2)} without_skill=${withoutSummary.pass_rate.toFixed(2)} delta=${delta >= 0 ? '+' : ''}${delta.toFixed(2)}`,
+  );
+  return {
+    id: item.id,
+    prompt: item.prompt,
+    expected_output: item.expected_output,
+    with_skill: withSummary,
+    without_skill: withoutSummary,
+    delta,
+  };
+});
+
 const withSkillMean = mean(cases.map(item => item.with_skill.pass_rate));
 const withoutSkillMean = mean(cases.map(item => item.without_skill.pass_rate));
-const ungraded = cases.flatMap(item => [item.with_skill, item.without_skill]).flatMap(config => config.assertion_results).filter(entry => entry.ungraded).length;
+const ungraded = jobResults.flatMap(j => j.result.assertion_results).filter(entry => entry.ungraded).length;
 
 const report = {
   skill: options.skill,
   host: options.host,
-  agent_permissions: 'bypassPermissions',
-  driving_model: process.env.ANTHROPIC_MODEL ?? process.env.OMP_MODEL ?? process.env.PI_MODEL ?? null,
+  agent_permissions: options.host === 'pi' ? 'isolated-non-interactive' : 'bypassPermissions',
+  provider: options.provider ?? process.env.PI_PROVIDER ?? null,
+  driving_model: drivingModel,
+  judge_model: options.judgeModel ?? drivingModel,
+  thinking: options.thinking,
+  runs_per_arm: options.runs,
+  concurrency: options.concurrency,
   judge_identity_sha256: judgeIdentity(),
   with_skill: { pass_rate_mean: withSkillMean },
   without_skill: { pass_rate_mean: withoutSkillMean },

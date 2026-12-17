@@ -135,103 +135,29 @@ git 历史**只**用于初始化 `memory.md`，不当正式真值源，也不用
 
 ### Step 3: Apply Normalization Principles
 
-读 `references/rules.md`，按其中的硬规则和归一原则执行。
-
-生成公式：
-
-```text
-AGENTS.md = 常驻军规 + 固定协作骨架 + 当前仓库事实 + 用户已有有效规则
-```
-
-信息优先级（按类别，不是一条全局优先级）：
-
-1. **协作记忆体系规则** — 以固定骨架为准；仓库已有写法更强且不冲突时可继承
-2. **结构、技术栈、目录职责、入口、验证命令** — 以当前仓库事实和正式文档为准，不能被陈旧规则覆盖
-3. **项目特定约束** — 优先继承已有 substantive 规则，再用正式文档和当前代码校验补强；仓库里没有就不要发明
-4. **近期活动线索** — 只用于 `memory.md`，不进入 `AGENTS.md` 的正式规则区
+读 `references/rules.md`，严格按其中的硬规则、四源合成公式、按类别信息优先级与各场景归一表执行（本正文不重复其细节）。
 
 ### Step 4: Generate or Enhance `AGENTS.md`
 
-骨架与各节要求见 `references/templates.md`。
-
-必须覆盖：
-
-- **常驻军规**：3–6 条，每条一行。必须包含「非平凡改动，代码与决策笔记同批提交，格式见 `decision-notes` 技能」这一条。
-- **`## 0. 实施基线`**：环境、语言/运行时、主要技术栈、配置根目录、标准验证命令。
-- **`## 1. 作用`**：本文件是项目级硬规则，只保留长期约束实现结构的内容；详细设计回到 `docs/`。
-- **`## 2. Source of Truth`**：正式设计文档优先于本文件；`tools.md` / `memory.md` 只是协作辅助。项目已有明确文档优先级就写成显式清单；没有成熟 `docs/` 体系就退化为"当前代码 / 配置 / README / 本文件"这类最小真实优先级。禁止臆造不存在的路径或层级。
-- **`## 3. 架构与项目结构`**：根目录关键职责、核心模块/子应用/包目录、关键分层或边界、可提取时的依赖方向与关键入口。
-- **`## 4. 协作文件与决策笔记规则`**：读 `references/templates.md` 的对应段落逐条落实，覆盖 `tools.md` / `memory.md` 的读写时机与 `.agents/notes/` 的不变量，并指名 `decision-notes` 技能。
-- **`## 5. 验证、入口与关键路径`**：标准验证命令、关键文档入口、可提取时的定向验证命令与关键入口路径、配置根目录或共享目录。
-- **`## 6. 项目特定规则`**：从现有规则/文档/结构提取的架构约束、模块边界、禁止事项、依赖方向。信号强就拆独立小节，信号弱就保持简洁事实化。
-- **`## 7. 维护原则`**：保持短、小、硬；近期状态进 `memory.md`，稳定知识进 `tools.md`，现状事实进 `docs/`，因果进 `.agents/notes/`；解释性长文不堆进本文件；标注字数预算。
+按 `references/templates.md` 的骨架与字数预算落实根 `AGENTS.md`：常驻军规（3–6 条，必含指名 `decision-notes` 技能的笔记军规）+ `0. 实施基线` 至 `7. 维护原则`。信号强时按需拆独立小节；提取不到事实的项只写 `[待补充]`，禁止臆造路径、层级或命令。
 
 ### Step 5: Generate Compatible `CLAUDE.md`
 
-**始终生成**：不存在就创建，已存在就先备份再改写。理由：并不是每个宿主都会读根 `AGENTS.md`，`CLAUDE.md` 是 Claude Code 的固定入口；省掉它意味着整套规则在那些宿主上不生效。内容恒为：
-
-```markdown
-# [项目名] - 项目指令
-
-@AGENTS.md
-```
+**始终生成**（不存在就创建，已存在先备份再改写），内容恒为指向根规则的兼容入口（模板见 `references/templates.md`）：Claude Code 不一定读根 `AGENTS.md`，省掉它会导致整套规则在对应宿主失效。
 
 ### Step 6: Normalize `docs/`（条件执行，不强制新建）
 
-- 仓库已有 `docs/` → 归一其结构，并生成/补强 `docs/AGENTS.md`。
+- 仓库已有 `docs/` → 归一为 `architecture.md` / `subsystems/` / `cookbook/` / `postmortem/`，并按 `references/templates.md` 生成或补强 `docs/AGENTS.md`（四条去废话守则齐全）。
 - 仓库没有 `docs/`，但散落着 ≥2 篇设计类文档 → 只建 `docs/AGENTS.md` 和一个索引式的 `docs/architecture.md`，**不搬动原文件**；在总结里说明建议后续手工归位。
 - 完全没有 → 跳过本节，并在总结里说明。
 
-归一目标结构：
-
-```text
-docs/
-├── AGENTS.md          # 文档标准与防注水
-├── architecture.md    # 骨干预览：模块、边界、扩展点；只做总导航，不写类型细节
-├── subsystems/        # 子系统规范：承载真实类型声明与契约
-├── cookbook/          # 操作实操：加包、加工具、配环境，每步带编号和验证命令
-└── postmortem/        # 事故复盘：真实踩雷记录、排查时间线、止血措施
-```
-
-`docs/AGENTS.md` 必须写进四条去废话守则：
-
-1. 只记当下事实，严禁「以前 / 现在 / 不再 / 改名为」这类变迁叙述。
-2. 严禁人肉手抄生成物：能由源码或 AST 推导的 API 列表、配置清单必须由代码生成，文档只负责圈定插槽。
-3. 文档里的代码块必须能真实编译或运行通过。
-4. 字数上限与超限处置：**下沉迁移 → 精简浓缩 → 申请提额**，按此顺序，不允许先删约束。
-
 ### Step 7: Generate or Enhance `tools.md`
 
-模板见 `references/templates.md`。
-
-先判断是否 substantive。已有实质内容时先读、保留高质量条目，只补缺失 section 和高信号条目；结构混乱、一次性日志过多、缺关键命令/路径/入口/坑点时先备份再归一重写。
-
-生成原则：
-
-- 只记录长期可复用的协作知识，不写当前单次任务日志。
-- `Tools` 只写精确命令、具体路径、明确入口，不写空泛口号。
-- `Patterns` 只收仍有效、会重复出现的稳定做法。
-- `Pitfalls` 只收可复用的坑点；血泪史本身进 `docs/postmortem/`，这里只留结论。
-- 单个 section 信号不足时保留一条 `[待补充：当前仓库暂无足够稳定信号]`，不要堆占位。
+按 `references/templates.md` 的模板与生成原则处理：已有 substantive 内容时保留高质量条目、只补缺失 section；结构混乱、一次日志过多或 non-substantive 时先备份再归一重写。
 
 ### Step 8: Generate or Initialize `memory.md`
 
-模板见 `references/templates.md`。
-
-`memory.md` 是**当前状态快照 + 最近活跃窗口**，允许整体覆盖更新。
-
-- 已存在且有实质内容：保留仍有效内容；结构混乱、窗口过期、失效项过多、超出行数限制时先备份再归一重写。
-- 不存在：基于"当前仓库状态 + 最近 8 条 git 提交"初始化。
-- 已存在但 non-substantive：备份后按同样来源重建。
-
-初始化约束：
-
-- 只保留 `当前基线` / `已完成能力` / `进行中` / `仍需注意的坑点` / `最近活跃窗口`。**不要**写"关键决策"节——决策的唯一家在 `.agents/notes/`，写在 `memory.md` 就是第二真值源。
-- "已完成能力"只写当前仍成立的闭环能力，不搬运 commit 标题。
-- "进行中"只写当前文档、规则、工作树或近期提交能明确证明的方向。
-- "最近活跃窗口"只保留最近 2~3 天的 3~8 条一句话摘要。
-- 不把很久之前的历史硬塞进"最近活跃窗口"。
-- 目标 ≤120 行；超出时优先压缩"已完成能力"和"最近活跃窗口"。
+按 `references/templates.md` 的五节结构处理（**不含"关键决策"节**，目标 ≤120 行）：已有 substantive 内容时保留仍有效项，混乱或超限时先备份再归一；缺失或 non-substantive 时基于当前仓库状态 + Step 2d 的最近 8 条提交初始化。
 
 ### Step 9: Create `.agents/notes/` Scaffold
 
@@ -239,9 +165,7 @@ docs/
 mkdir -p "<repo_root>/.agents/notes"/{proposed,implemented,rejected,archived}
 ```
 
-生成 `<repo_root>/.agents/notes/AGENTS.md`，内容按 `references/templates.md`：**只写仓库不变量**（状态由目录决定、禁止总索引、`implemented/` 随代码更新、`archived/` 永久冻结、码与笔记同批提交、文件名格式）。
-
-不要在这里写四格模板或非平凡判定表——那是 `decision-notes` 技能的职责，重复一份必然会漂移。
+按 `references/templates.md` 生成 `<repo_root>/.agents/notes/AGENTS.md`：**只写仓库不变量**（状态由目录决定、禁止总索引、`implemented/` 随代码更新、`archived/` 永久冻结、已经发生的决定不能删），不写四格模板或非平凡判定表（那是 `decision-notes` 技能的职责）。
 
 如果 `.agents/notes/` 已存在，只补缺失的目录和缺失的不变量条款，不重排既有笔记、不移动文件状态、不重写任何笔记内容。
 

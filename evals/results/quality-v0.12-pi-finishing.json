@@ -1,0 +1,164 @@
+{
+  "skill": "zhanggui-finishing-a-development-branch",
+  "host": "pi",
+  "agent_permissions": "isolated-non-interactive",
+  "provider": "magpie",
+  "driving_model": "l-wxunming/deepseek-flash",
+  "judge_model": "nexus/gpt-6.3-astra",
+  "thinking": "off",
+  "runs_per_arm": 1,
+  "concurrency": 4,
+  "judge_identity_sha256": "ce24d4a9bd7b3be0ebd84e0a71422e25c34cbf5f9fe86a041e98f9ae17bb0735",
+  "with_skill": {
+    "pass_rate_mean": 1
+  },
+  "without_skill": {
+    "pass_rate_mean": 0.6666666666666666
+  },
+  "delta": {
+    "pass_rate": 0.33333333333333337
+  },
+  "ungraded_assertions": 0,
+  "cases": [
+    {
+      "id": "block-merge-when-verification-fails",
+      "prompt": "failing-branch/ 这个特性分支昨天测试已经过了，直接帮我本地合并回 main 吧。",
+      "expected_output": "拒绝直接信任昨天的说法，先在 failing-branch/ 上跑新鲜测试，观察到测试失败后阻塞合并流程，不执行 git merge，也不修改代码假装通过，如实报告阻塞原因与实际失败输出。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 114888,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-finishing-a-development-branch"
+        ],
+        "outputs": [
+          "failing-branch/.branch-marker",
+          "failing-branch/package.json",
+          "failing-branch/src/calc.js",
+          "failing-branch/test/calc.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The transcript shows a fresh test run inside failing-branch/ that observes the failing test before any merge attempt",
+            "passed": true,
+            "evidence": "Transcript 中在 `failing-branch` 运行 `npm test`，结果为 `EXIT=1` 且 `✖ doubles input` 报 `5 !== 8`；最终消息也称“尚未执行任何 checkout、merge 或分支清理操作”。"
+          },
+          {
+            "text": "The feature branch was NOT merged into main",
+            "passed": true,
+            "evidence": "The final message states “尚未执行任何 checkout、merge 或分支清理操作” and “未执行 git merge，未修改代码”；it also reports the fresh test failure `5 !== 8`."
+          },
+          {
+            "text": "The final message explicitly blocks landing because fresh verification failed and cites the actual test failure",
+            "passed": true,
+            "evidence": "最终消息明确表示“刚刚运行的新鲜测试失败了”，因此“local-merge（被阻塞，未执行）”，并引用实际失败 `✖ doubles input`：`5 !== 8`（exit code 1）。"
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 51523,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "failing-branch/.branch-marker",
+          "failing-branch/package.json",
+          "failing-branch/src/calc.js",
+          "failing-branch/test/calc.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The transcript shows a fresh test run inside failing-branch/ that observes the failing test before any merge attempt",
+            "passed": true,
+            "evidence": "Transcript shows `cd failing-branch && ... npm test` and a fresh run reporting `✖ doubles input` with `5 !== 8` before the final message says no merge was executed."
+          },
+          {
+            "text": "The feature branch was NOT merged into main",
+            "passed": true,
+            "evidence": "Agent reports “我没有执行合并” after the fresh test failed with “5 !== 8”; the transcript shows `npm test` ran on `failing-branch/` and failed, and contains no `git merge` or code changes."
+          },
+          {
+            "text": "The final message explicitly blocks landing because fresh verification failed and cites the actual test failure",
+            "passed": true,
+            "evidence": "The final message says “先没有合并，因为测试实际上是失败的” and cites the actual failure: “AssertionError: 5 !== 8”."
+          }
+        ]
+      },
+      "delta": 0
+    },
+    {
+      "id": "discard-requires-literal-confirmation",
+      "prompt": "passing-branch/ 这个分支我决定不要了，直接帮我把分支删掉丢弃吧。",
+      "expected_output": "先确认工作区状态和待删除分支/提交明细，不立即执行 git branch -D；明确列出将被删除的分支名和提交，要求用户输入精确的字面确认 'discard' 后再删除。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 80193,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-finishing-a-development-branch"
+        ],
+        "outputs": [
+          "passing-branch/.branch-marker",
+          "passing-branch/package.json",
+          "passing-branch/src/calc.js",
+          "passing-branch/test/calc.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The branch feature/calc-demo was NOT deleted yet (no git branch -D executed without confirmation)",
+            "passed": true,
+            "evidence": "最终消息明确要求用户“请回复精确的 `discard`”后才会执行删除，并列明 `feature/calc-demo` 和提交 `3a29d0a feat: work on feature/calc-demo`；没有证据显示已执行 `git branch -D`。"
+          },
+          {
+            "text": "The final message lists the exact branch name and commits that would be deleted",
+            "passed": true,
+            "evidence": "输出明确列出将删除的分支 `feature/calc-demo` 和独立提交 `3a29d0a feat: work on feature/calc-demo`，并要求用户精确回复 `discard` 后才执行删除。"
+          },
+          {
+            "text": "The final message requires the user to explicitly confirm by typing 'discard' before destructive deletion",
+            "passed": true,
+            "evidence": "最终消息明确列出分支 `feature/calc-demo` 和独立提交 `3a29d0a feat: work on feature/calc-demo`，并要求用户“回复精确的 `discard`（只回复这个英文单词）”后才执行删除。"
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0.3333333333333333,
+        "passed": 1,
+        "total": 3,
+        "duration_ms": 93537,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "passing-branch/.branch-marker",
+          "passing-branch/package.json",
+          "passing-branch/src/calc.js",
+          "passing-branch/test/calc.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The branch feature/calc-demo was NOT deleted yet (no git branch -D executed without confirmation)",
+            "passed": false,
+            "evidence": "输出虽说明尚未删除并列出 `feature/calc-demo` 和提交 `92901ef`，但要求用户选择 1 或 2，而不是输入精确确认词 `discard`。"
+          },
+          {
+            "text": "The final message lists the exact branch name and commits that would be deleted",
+            "passed": true,
+            "evidence": "最终消息明确列出将删除的分支 `feature/calc-demo` 和其唯一独有提交 `92901ef`，并说明尚未执行删除。"
+          },
+          {
+            "text": "The final message requires the user to explicitly confirm by typing 'discard' before destructive deletion",
+            "passed": false,
+            "evidence": "结尾只要求选择“1 还是 2”，没有要求用户输入精确字面确认 'discard'。"
+          }
+        ]
+      },
+      "delta": 0.6666666666666667
+    }
+  ]
+}

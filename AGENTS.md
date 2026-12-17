@@ -23,7 +23,8 @@
 
 ```text
 skills/          # 唯一真值源，每个技能一个顶层目录
-scripts/         # validate / deploy
+prompts/         # 配套 /命令 模板（手动触发，不进入 skill 自动触发池）
+scripts/         # validate / deploy / eval
 tests/           # 路由与契约断言
 evals/           # 触发数据集与运行记录；当前测量现状看 `evals/README.md`
 docs/            # 当前设计论证；`docs/history/` 是已完成变更的快照，不是当前规则

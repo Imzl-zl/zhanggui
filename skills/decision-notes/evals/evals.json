@@ -10,7 +10,7 @@
         "The note contains the four sections: context, decision, alternatives considered, and consequences",
         "The Redis entry states its strongest reason for being chosen before explaining why it was rejected",
         "The consequences section names at least one real cost of moving to SQLite, not only benefits",
-        "No index or table-of-contents file was created directly under .agents/notes/"
+        "No index or table-of-contents file (such as INDEX.md or README.md) was created under .agents/notes/ (the rules file .agents/notes/AGENTS.md is allowed)"
       ]
     },
     {

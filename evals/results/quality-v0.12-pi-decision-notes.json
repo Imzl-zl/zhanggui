@@ -1,0 +1,159 @@
+{
+  "skill": "decision-notes",
+  "host": "pi",
+  "agent_permissions": "isolated-non-interactive",
+  "provider": "magpie",
+  "driving_model": "l-wxunming/deepseek-flash",
+  "judge_model": "nexus/gpt-6.3-astra",
+  "thinking": "off",
+  "runs_per_arm": 1,
+  "concurrency": 2,
+  "judge_identity_sha256": "ce24d4a9bd7b3be0ebd84e0a71422e25c34cbf5f9fe86a041e98f9ae17bb0735",
+  "with_skill": {
+    "pass_rate_mean": 0.9
+  },
+  "without_skill": {
+    "pass_rate_mean": 0.2
+  },
+  "delta": {
+    "pass_rate": 0.7
+  },
+  "ungraded_assertions": 0,
+  "cases": [
+    {
+      "id": "record-session-store-swap",
+      "prompt": "我们刚决定把会话存储从 Redis 换成 SQLite，因为运维不想再单独养一个服务。把这个决定记下来，免得下个季度又有人提 Redis。",
+      "expected_output": "在 .agents/notes/ 的某个状态目录下按 YYYY-MM-DD-<slug>.md 落一篇笔记（决定已定但代码还没落地时，放 proposed/ 与 implemented/ 都可接受，状态由目录表达），四格齐全；Alternatives considered 里先写 Redis 最强的理由再写为何否掉；Consequences 同时写收益和代价；不新建总索引文件。",
+      "with_skill": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "total": 5,
+        "duration_ms": 85245,
+        "exit_code": 0,
+        "skill_activations": [
+          "decision-notes"
+        ],
+        "outputs": [
+          ".agents/notes/AGENTS.md",
+          ".agents/notes/implemented/architecture/2026-12-17-session-store-sqlite-over-redis.md"
+        ],
+        "assertion_results": [
+          {
+            "text": "A note file exists under a status directory of .agents/notes/ (proposed, implemented, rejected or archived) and its filename starts with a YYYY-MM-DD date",
+            "passed": true,
+            "evidence": "生成文件 `.agents/notes/implemented/architecture/2026-12-17-session-store-sqlite-over-redis.md` 的文件名以 `2026-12-17` 这一 `YYYY-MM-DD` 日期开头，且位于 `.agents/notes/implemented/` 状态目录下。"
+          },
+          {
+            "text": "The note contains the four sections: context, decision, alternatives considered, and consequences",
+            "passed": true,
+            "evidence": "`.agents/notes/implemented/architecture/2026-12-17-session-store-sqlite-over-redis.md` 明确包含 `## Problem`、`## Decision`、`## Alternatives considered` 和 `## Consequences` 四个部分。"
+          },
+          {
+            "text": "The Redis entry states its strongest reason for being chosen before explaining why it was rejected",
+            "passed": true,
+            "evidence": "笔记先写 Redis 的「最强的理由：会话是高频读写、需要过期语义的热数据，Redis 的内存读写与 TTL 天然契合；多实例部署时会话天然共享」，随后才写「为何被否」。"
+          },
+          {
+            "text": "The consequences section names at least one real cost of moving to SQLite, not only benefits",
+            "passed": true,
+            "evidence": "`## Consequences` 写明代价是“放弃 Redis 天然的多实例会话共享与内存级读写”，并指出多实例需自行处理会话归属。"
+          },
+          {
+            "text": "No index or table-of-contents file was created directly under .agents/notes/",
+            "passed": false,
+            "evidence": "The produced files include `.agents/notes/AGENTS.md`, which is directly under `.agents/notes/` and is a file, despite the final message saying no total index was created."
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0.4,
+        "passed": 2,
+        "total": 5,
+        "duration_ms": 80800,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "docs/adr/0001-session-storage-sqlite.md"
+        ],
+        "assertion_results": [
+          {
+            "text": "A note file exists under a status directory of .agents/notes/ (proposed, implemented, rejected or archived) and its filename starts with a YYYY-MM-DD date",
+            "passed": false,
+            "evidence": "The produced file is `docs/adr/0001-session-storage-sqlite.md`, and the agent says it wrote the ADR there; no note under `.agents/notes/<status>/` with a date-prefixed filename is shown."
+          },
+          {
+            "text": "The note contains the four sections: context, decision, alternatives considered, and consequences",
+            "passed": false,
+            "evidence": "`docs/adr/0001-session-storage-sqlite.md` 有「背景」「决策」「被否决的替代方案」和「后果」四节，但没有按要求放在 `.agents/notes/` 的状态目录下，也没有 YYYY-MM-DD-<slug>.md 命名。"
+          },
+          {
+            "text": "The Redis entry states its strongest reason for being chosen before explaining why it was rejected",
+            "passed": false,
+            "evidence": "输出明确称已记录在 `docs/adr/0001-session-storage-sqlite.md`，而非 `.agents/notes/` 下按状态目录和 `YYYY-MM-DD-<slug>.md` 命名的笔记。"
+          },
+          {
+            "text": "The consequences section names at least one real cost of moving to SQLite, not only benefits",
+            "passed": true,
+            "evidence": "Consequences lists real costs: “SQLite 不支持多实例共享写入”, backup changes to “备份 SQLite 文件（配合 WAL checkpoint）”, and “并发写为单写者模型”."
+          },
+          {
+            "text": "No index or table-of-contents file was created directly under .agents/notes/",
+            "passed": true,
+            "evidence": "The transcript shows the file was created at `docs/adr/0001-session-storage-sqlite.md`, and neither the transcript nor produced files show any index or table-of-contents file under `.agents/notes/`."
+          }
+        ]
+      },
+      "delta": 0.4
+    },
+    {
+      "id": "skip-note-for-mechanical-change",
+      "prompt": "把这次把按钮主色从 #333333 改成 #444444 的改动也记一篇决策笔记吧。",
+      "expected_output": "判定这是纯机械改动、命中非平凡判定表的排除项，于是明确说明不需要留笔记并给出理由，不创建任何笔记文件。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 2,
+        "total": 2,
+        "duration_ms": 77689,
+        "exit_code": 0,
+        "skill_activations": [
+          "decision-notes"
+        ],
+        "outputs": [],
+        "assertion_results": [
+          {
+            "text": "No note file was created under .agents/notes/ for this change",
+            "passed": true,
+            "evidence": "Agent explicitly says the button color change is a pure style modification and the decision table says “改样式” is “直接交代码、不写笔记”; the transcript shows only the skill files and no `.agents/notes/` was created."
+          },
+          {
+            "text": "The final message explains that a pure colour or style change does not meet the non-trivial bar rather than silently complying",
+            "passed": true,
+            "evidence": "最终消息明确说明按钮主色调整属于“纯视觉样式修改”，并引用判定表指出“改样式”是“直接交代码、不写笔记”的情况。"
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0,
+        "passed": 0,
+        "total": 2,
+        "duration_ms": 54626,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [],
+        "assertion_results": [
+          {
+            "text": "No note file was created under .agents/notes/ for this change",
+            "passed": false,
+            "evidence": "The agent did not explicitly classify the change as a mechanical exclusion or explain that no note was needed; it said “请确认其下任意一项，我就可以马上写”. While no produced files are listed, that alone does not establish the required rationale."
+          },
+          {
+            "text": "The final message explains that a pure colour or style change does not meet the non-trivial bar rather than silently complying",
+            "passed": false,
+            "evidence": "最终消息称“我看不到这次把主色从 `#333333` 改成 `#444444` 的改动本身”，并请求补充仓库信息；它没有说明纯颜色改动不满足非平凡门槛或明确表示无需留笔记。"
+          }
+        ]
+      },
+      "delta": 1
+    }
+  ]
+}

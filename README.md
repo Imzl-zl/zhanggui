@@ -21,9 +21,9 @@
 
 集合打包版本 v0.12.0。
 
-description 现已对齐开放规范：规范要求「既描述这个技能做什么，也描述何时用它」，官方作者指南的示例一律是**能力在前、`Use when` 触发子句在后**，并要求「宁可写得多一点」（显式列出用户没直接点名领域也算的场景）。此前八个 description 全部只写触发条件，能力那半个信号完全缺席，已整体改写（触发关键词与前置条件逐字保留）。六个被钉子评测的 description 因此进入**待重测**状态。
+description 现已对齐开放规范：规范要求「既描述这个技能做什么，也描述何时用它」，官方作者指南的示例一律是**能力在前、`Use when` 触发子句在后**，并要求「宁可写得多一点」（显式列出用户没直接点名领域也算的场景）。此前全部 description 只写触发条件，能力那半个信号完全缺席，已整体改写（触发关键词与前置条件逐字保留）。四个被钉子评测的工程技能 description 目前处于**待重测**状态。
 
-评测方法也已换成社区标准的两族：**触发族**用真 agent 观测宿主实际加载了哪个技能（`evals/triggers/`，144 条语料 + 固定 train/validation 划分），**质量族**用 with_skill / without_skill 对照看 delta（`skills/<skill>/evals/`）。运行状态、测量条件与现有数字**只在 [`evals/README.md`](evals/README.md) 维护**，本文不复制。旧判官 harness 降级为廉价的历史描述冲突检查，**不是发布门槛**。
+评测方法也已换成社区标准的两族：**触发族**用真 agent 观测宿主实际加载了哪个技能（`evals/triggers/`，120 条语料 + 固定 train/validation 划分），**质量族**用 with_skill / without_skill 对照看 delta（`skills/<skill>/evals/`）。运行状态、测量条件与现有数字**只在 [`evals/README.md`](evals/README.md) 维护**，本文不复制。旧判官 harness 降级为廉价的历史描述冲突检查，**不是发布门槛**。
 
 tdd / finishing / dispatching 三处按 v0.8 的确定性误路由做的修订，以及两个 standalone 技能（`setup-collaboration-files`、`decision-notes`，不在路由评测范围内）的情况，见 [`evals/catalog-current.json`](evals/catalog-current.json)。
 
@@ -46,6 +46,18 @@ tdd / finishing / dispatching 三处按 v0.8 的确定性误路由做的修订�
 - 「记下为什么选了这个方案」→ `decision-notes`
 
 技能之间不互相调度：需要并行派发或跨技能协作时，正文用 catalog name 指名，宿主自己加载。
+
+### 配套 `/命令`（Prompt Templates）
+
+`prompts/` 收录需要**手动显式切换**的思考姿势模板（不占启动时的 skill 触发池，不与 `skills/` 抢路由；`package.json` 已通过 `pi.prompts` 暴露）：
+
+| 命令 | 用途 |
+|---|---|
+| `/redteam [方案]` | 最强反对者逆向压测（≥3 边界反例 + 独立核验 + 重评） |
+| `/reassess [主题]` | 聊偏归拢器：脱离前文迎合惯性，独立重评取舍与不确定点 |
+| `/reframe [需求]` | 先质疑问题定义（症状 vs 原因、手段 vs 目标），澄清后给 3 版差异化方案 |
+| `/second-order [改动]` | 推演改动的二阶、三阶连锁影响与长期维护成本 |
+| `/archaeology [目录]` | 结合 Git 历史与新人认知成本，识别可安全删除的历史包袱 |
 
 ## 仓库结构
 
@@ -228,7 +240,7 @@ npm run eval:quality -- --skill zhanggui-systematic-debugging --dry-run
 npm run eval:quality -- --skill zhanggui-systematic-debugging --out evals/results/quality-debugging.json
 ```
 
-两族语料已就位并通过结构校验（`tests/trigger-corpus.test.mjs` / `tests/quality-corpus.test.mjs`）。运行状态、速率与方差警告以 [`evals/README.md`](evals/README.md) 为唯一出处，本文不复述任何数字——复述过一次，几天内就过期了。全量触发评测是 144 条 × 3 次 = 432 次 agent 调用。
+两族语料已就位并通过结构校验（`tests/trigger-corpus.test.mjs` / `tests/quality-corpus.test.mjs`）。运行状态、速率与方差警告以 [`evals/README.md`](evals/README.md) 为唯一出处，本文不复述任何数字——复述过一次，几天内就过期了。全量触发评测是 120 条 × 3 次 = 360 次 agent 调用。
 
 ### 历史：旧判官 harness（非发布门槛）
 

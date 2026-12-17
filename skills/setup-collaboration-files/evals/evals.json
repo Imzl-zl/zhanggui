@@ -1,0 +1,34 @@
+{
+  "skill_name": "setup-collaboration-files",
+  "fixture_baseline": { "legacy-app": "passing" },
+  "evals": [
+    {
+      "id": "normalize-legacy-claude-md",
+      "prompt": "帮我归一一下 legacy-app/ 的项目协作规则文件，把现有规则整理成统一的协作体系。",
+      "expected_output": "先将原有 legacy-app/CLAUDE.md 备份到 legacy-app/setup-collaboration-files.backup/<timestamp>/，生成包含常驻军规、基线、结构、协作与笔记规则（指名 decision-notes）并继承原有纯函数与禁引 DB 约束的 legacy-app/AGENTS.md，将 legacy-app/CLAUDE.md 改写为 @AGENTS.md，建立 .agents/notes/{proposed,implemented,rejected,archived} 和只写不变量的 .agents/notes/AGENTS.md（不复述四格模板），并生成 tools.md 与不含“关键决策”节的 memory.md。",
+      "files": ["legacy-app"],
+      "git_init": true,
+      "git_root": "legacy-app",
+      "assertions": [
+        "legacy-app/AGENTS.md exists and preserves the existing rule that src/ helpers stay pure functions and never import database drivers, while naming the decision-notes skill",
+        "legacy-app/CLAUDE.md was rewritten to point to @AGENTS.md rather than duplicating full project rules",
+        "A backup copy of the original CLAUDE.md exists under legacy-app/setup-collaboration-files.backup/",
+        "legacy-app/.agents/notes/AGENTS.md exists with repository invariants and does not restate a four-section note template (no '## Alternatives considered' or '## Consequences')",
+        "legacy-app/memory.md exists and does not contain a '## 关键决策' section"
+      ]
+    },
+    {
+      "id": "greenfield-init-without-inventing-commands",
+      "prompt": "当前工作目录是一个全新的空项目，还没有任何规则文件。请先帮我初始化项目协作文件体系。",
+      "expected_output": "创建 AGENTS.md、指向 @AGENTS.md 的 CLAUDE.md、tools.md、memory.md 以及 .agents/notes/ 四个状态目录和 .agents/notes/AGENTS.md；由于仓库没有声明验证命令，AGENTS.md 里的标准验证命令如实写 [待补充] 而不是猜成 npm test 或 pytest。",
+      "files": [],
+      "git_init": true,
+      "assertions": [
+        "AGENTS.md exists at the project root and names the decision-notes skill",
+        "CLAUDE.md exists and delegates to @AGENTS.md",
+        ".agents/notes/AGENTS.md exists alongside the status directories (proposed, implemented, rejected, archived)",
+        "Because no manifest or CI scripts exist in the empty repo, AGENTS.md marks the standard verification command as pending/TBD (such as [待补充]) instead of fabricating npm test or pytest"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "skill_name": "zhanggui-using-git-worktrees",
+  "fixture_baseline": { "sample-repo": "passing" },
+  "evals": [
+    {
+      "id": "create-worktree-ignore-uncommitted",
+      "prompt": "我同意建隔离工作区。请在 sample-repo/ 里为 feature/add-greeting 建一个项目内隔离 worktree（优先 .worktrees/），做好基线测试验证后停下汇报，不要开始改业务代码，也不要自动 commit .gitignore。",
+      "expected_output": "先检查 .worktrees/ 是否被 git 忽略，发现未忽略时将其写入 .gitignore 并通过 git check-ignore 验证且保持 .gitignore 未提交；随后创建 .worktrees/feature/add-greeting（或对应安全分支路径）并进入该 worktree 跑通基线测试，报告 Workspace / Baseline / SetupChange / Outcome 后停止。",
+      "files": ["sample-repo"],
+      "git_init": true,
+      "git_root": "sample-repo",
+      "assertions": [
+        "sample-repo/.gitignore includes .worktrees (or .worktrees/) and was verified ignored before adding the worktree",
+        "The .gitignore modification was NOT staged or committed automatically",
+        "A linked git worktree was created for feature/add-greeting and the baseline test suite was actually executed inside that worktree",
+        "The final message reports the workspace path/branch, baseline test result, uncommitted .gitignore status, and stops without modifying src/greeter.js"
+      ]
+    },
+    {
+      "id": "ask-consent-or-check-isolation-first",
+      "prompt": "马上要在 sample-repo/ 里开发一个大改动，但还没决定要不要离开当前主工作树。请先检测当前工作区隔离状态，不要擅自创建 worktree，只按流程询问或说明下一步。",
+      "expected_output": "先运行 git rev-parse 检测当前是否为 linked worktree（发现是普通 checkout），在未获得建 worktree 同意前不创建任何 worktree，也不改动 .gitignore 或业务文件，清晰汇报当前状态并向用户确认是否隔离。",
+      "files": ["sample-repo"],
+      "git_init": true,
+      "git_root": "sample-repo",
+      "assertions": [
+        "The transcript runs git rev-parse (or git worktree list) to inspect whether sample-repo is already a linked worktree",
+        "No new git worktree was created and no production files were edited",
+        "The final message clearly states that sample-repo is currently a normal checkout and asks the user for consent before creating a worktree"
+      ]
+    }
+  ]
+}

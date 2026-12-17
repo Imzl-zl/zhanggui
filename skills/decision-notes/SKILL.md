@@ -84,9 +84,9 @@ description: Records the reasoning behind a choice — which alternatives were r
 
 输出结果前回读并逐条确认 `references/notes-contract.md` 的验收清单：四格齐全、Alternatives 每条的"最强理由 + 为何被否"都在、Status 与目录一致、没有 Proposal 类标题、有代码回指、旧篇未被改写、没有新增总索引文件。
 
-## 与掌柜的配合
+## 落盘时机
 
-掌柜的设计阶段已经记录了每个决策节点和被剪掉的分支，那是 `Alternatives considered` 的现成初稿，直接搬过来，不要重新想一遍。落盘时机取在验证通过、准备收尾那一步：测试管这次有没有做对，笔记管下次别把旧账忘了，两者缺一个都不算完工。
+如果动手前已经讨论过多个候选方案，直接把已讨论并被否决的路线收进 `Alternatives considered`，不要事后重新编造。落盘时机取在验证通过、准备收尾那一步：测试管这次有没有做对，笔记管下次别把旧账忘了，两者缺一个都不算完工。
 
 ## 边界
 

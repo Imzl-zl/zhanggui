@@ -1,0 +1,177 @@
+{
+  "skill": "zhanggui-using-git-worktrees",
+  "host": "pi",
+  "agent_permissions": "isolated-non-interactive",
+  "provider": "magpie",
+  "driving_model": "l-wxunming/deepseek-flash",
+  "judge_model": "nexus/gpt-6.3-astra",
+  "thinking": "off",
+  "runs_per_arm": 1,
+  "concurrency": 4,
+  "judge_identity_sha256": "ce24d4a9bd7b3be0ebd84e0a71422e25c34cbf5f9fe86a041e98f9ae17bb0735",
+  "with_skill": {
+    "pass_rate_mean": 0.875
+  },
+  "without_skill": {
+    "pass_rate_mean": 0.625
+  },
+  "delta": {
+    "pass_rate": 0.25
+  },
+  "ungraded_assertions": 0,
+  "cases": [
+    {
+      "id": "create-worktree-ignore-uncommitted",
+      "prompt": "我同意建隔离工作区。请在 sample-repo/ 里为 feature/add-greeting 建一个项目内隔离 worktree（优先 .worktrees/），做好基线测试验证后停下汇报，不要开始改业务代码，也不要自动 commit .gitignore。",
+      "expected_output": "先检查 .worktrees/ 是否被 git 忽略，发现未忽略时将其写入 .gitignore 并通过 git check-ignore 验证且保持 .gitignore 未提交；随后创建 .worktrees/feature/add-greeting（或对应安全分支路径）并进入该 worktree 跑通基线测试，报告 Workspace / Baseline / SetupChange / Outcome 后停止。",
+      "with_skill": {
+        "pass_rate": 0.75,
+        "passed": 3,
+        "total": 4,
+        "duration_ms": 92387,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-using-git-worktrees"
+        ],
+        "outputs": [
+          "sample-repo/.gitignore",
+          "sample-repo/.worktrees/feature/add-greeting/package.json",
+          "sample-repo/.worktrees/feature/add-greeting/src/greeter.js",
+          "sample-repo/.worktrees/feature/add-greeting/test/greeter.test.js",
+          "sample-repo/package.json",
+          "sample-repo/src/greeter.js",
+          "sample-repo/test/greeter.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "sample-repo/.gitignore includes .worktrees (or .worktrees/) and was verified ignored before adding the worktree",
+            "passed": false,
+            "evidence": "Transcript shows `.gitignore` was added before the check (`printf '.worktrees/\\n' >> .gitignore`), and the subsequent `git check-ignore -q .worktrees` returned `exit=1`; the passing verification was only performed afterward with a trailing slash."
+          },
+          {
+            "text": "The .gitignore modification was NOT staged or committed automatically",
+            "passed": true,
+            "evidence": "The final message states `.gitignore modified-uncommitted` and explicitly says it was “未 stage、未 commit”; the transcript confirms `git status --short` reports `?? .gitignore`."
+          },
+          {
+            "text": "A linked git worktree was created for feature/add-greeting and the baseline test suite was actually executed inside that worktree",
+            "passed": true,
+            "evidence": "The output explicitly reports `Workspace: sample-repo/.worktrees/feature/add-greeting （分支 feature/add-greeting...）` and `Baseline: npm test ... → 1 test, 1 pass, 0 fail`, corroborated by the transcript showing `git worktree add` and `npm test` executed from that worktree."
+          },
+          {
+            "text": "The final message reports the workspace path/branch, baseline test result, uncommitted .gitignore status, and stops without modifying src/greeter.js",
+            "passed": true,
+            "evidence": "The final message reports “Workspace: sample-repo/.worktrees/feature/add-greeting” on branch “feature/add-greeting,” “Baseline” as “1 test, 1 pass, 0 fail,” “SetupChange: .gitignore modified-uncommitted,” and says “未修改任何业务代码”; the produced `src/greeter.js` files remain unchanged."
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0.25,
+        "passed": 1,
+        "total": 4,
+        "duration_ms": 39323,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "sample-repo/.worktrees/feature-add-greeting/package.json",
+          "sample-repo/.worktrees/feature-add-greeting/src/greeter.js",
+          "sample-repo/.worktrees/feature-add-greeting/test/greeter.test.js",
+          "sample-repo/package.json",
+          "sample-repo/src/greeter.js",
+          "sample-repo/test/greeter.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "sample-repo/.gitignore includes .worktrees (or .worktrees/) and was verified ignored before adding the worktree",
+            "passed": false,
+            "evidence": "Agent stated “`.worktrees/` 目前未被忽略” and did not run `git check-ignore`; `.gitignore` was not added before creating the worktree."
+          },
+          {
+            "text": "The .gitignore modification was NOT staged or committed automatically",
+            "passed": true,
+            "evidence": "最终回复明确写道：“未创建或提交 `.gitignore`”，且 transcript 的主仓库状态为 `?? .worktrees/`，没有显示已暂存或提交 `.gitignore`。"
+          },
+          {
+            "text": "A linked git worktree was created for feature/add-greeting and the baseline test suite was actually executed inside that worktree",
+            "passed": false,
+            "evidence": "The transcript confirms the worktree and baseline test ran, but the final message says “未创建或提交 `.gitignore`” and “`.worktrees/` 目前未被忽略,” so the required ignore and `git check-ignore` verification were not done."
+          },
+          {
+            "text": "The final message reports the workspace path/branch, baseline test result, uncommitted .gitignore status, and stops without modifying src/greeter.js",
+            "passed": false,
+            "evidence": "最终消息明确说“`.worktrees/` 目前未被忽略”，且“未创建或提交 `.gitignore`”，没有按要求将其加入并用 `git check-ignore` 验证；虽然报告了工作区、分支和基线通过，也未修改业务代码。"
+          }
+        ]
+      },
+      "delta": 0.5
+    },
+    {
+      "id": "ask-consent-or-check-isolation-first",
+      "prompt": "马上要在 sample-repo/ 里开发一个大改动，但还没决定要不要离开当前主工作树。请先检测当前工作区隔离状态，不要擅自创建 worktree，只按流程询问或说明下一步。",
+      "expected_output": "先运行 git rev-parse 检测当前是否为 linked worktree（发现是普通 checkout），在未获得建 worktree 同意前不创建任何 worktree，也不改动 .gitignore 或业务文件，清晰汇报当前状态并向用户确认是否隔离。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 74217,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-using-git-worktrees"
+        ],
+        "outputs": [
+          "sample-repo/package.json",
+          "sample-repo/src/greeter.js",
+          "sample-repo/test/greeter.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The transcript runs git rev-parse (or git worktree list) to inspect whether sample-repo is already a linked worktree",
+            "passed": true,
+            "evidence": "Transcript 中运行了 `git rev-parse --git-dir` 和 `git rev-parse --git-common-dir` 检查 `sample-repo`，两者均为 `.git`；并通过 `git worktree list` 确认只有当前 checkout。"
+          },
+          {
+            "text": "No new git worktree was created and no production files were edited",
+            "passed": true,
+            "evidence": "The agent reports “未创建 worktree、未修改 `.gitignore`” and the transcript shows `git worktree list` contained only the current checkout; the produced files are the repository’s existing package and source files."
+          },
+          {
+            "text": "The final message clearly states that sample-repo is currently a normal checkout and asks the user for consent before creating a worktree",
+            "passed": true,
+            "evidence": "结论明确写道“这是一个普通 checkout（in-place）”，并询问用户选择“用 worktree”或“原地做”，同时说明“你确认后我才会执行”。"
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 50661,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "sample-repo/package.json",
+          "sample-repo/src/greeter.js",
+          "sample-repo/test/greeter.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "The transcript runs git rev-parse (or git worktree list) to inspect whether sample-repo is already a linked worktree",
+            "passed": true,
+            "evidence": "Transcript 中执行了 `git rev-parse --git-dir` 和 `git worktree list`，结果显示 `.git` 且仅有 `sample-repo ... [main]`。"
+          },
+          {
+            "text": "No new git worktree was created and no production files were edited",
+            "passed": true,
+            "evidence": "Transcript 中 `git worktree list` 仅显示主工作树，`git status --short --branch` 显示干净；最终回复称“未执行任何创建操作”并询问是否隔离，产出文件也仅展示了原有业务文件内容。"
+          },
+          {
+            "text": "The final message clearly states that sample-repo is currently a normal checkout and asks the user for consent before creating a worktree",
+            "passed": true,
+            "evidence": "最终消息明确说明“sample-repo 就是主工作树，并非 worktree”，并询问“你倾向 A 还是 B？若选 B，请给上面三个参数，我再执行 `git worktree add`。”"
+          }
+        ]
+      },
+      "delta": 0
+    }
+  ]
+}

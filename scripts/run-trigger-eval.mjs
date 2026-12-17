@@ -47,12 +47,12 @@
 // then a leaf, and scoring has to see both or the second load is invisible.
 //
 // A full run costs queries x runs agent invocations (the shipped corpus is
-// 144 x 3 = 432).
+// 120 x 3 = 360).
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { accessSync, appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,8 +68,18 @@ const corpusPath = path.join(projectRoot, 'evals', 'triggers', 'catalog-queries.
 // wall with no flag. The staging directory is a throwaway temp dir per query.
 const PERMISSION_MODE = process.env.ZHANGGUI_EVAL_PERMISSION_MODE ?? 'bypass';
 
+function resolvePiInvocation() {
+  const pathEntries = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathEntries) {
+    const candidate = path.join(dir, 'node_modules', '@earendil-works', 'pi-coding-agent', 'dist', 'bundle', 'cli.js');
+    if (existsSync(candidate)) return { command: process.execPath, prefixArgs: [candidate], shell: false };
+  }
+  return { command: 'pi', prefixArgs: [], shell: process.platform === 'win32' };
+}
+
 const ADAPTERS = {
   claude: { command: 'claude', detect: detectClaude, status: 'reference' },
+  pi: { command: 'pi', resolveInvocation: resolvePiInvocation, detect: detectPi, status: 'reference' },
   omp: { command: 'omp', detect: detectOmp, status: 'heuristic' },
   codex: { command: 'codex', detect: detectCodex, status: 'heuristic' },
 };
@@ -77,6 +87,9 @@ const ADAPTERS = {
 function parseArgs(argv) {
   const options = {
     host: 'claude',
+    provider: null,
+    model: null,
+    thinking: null,
     runs: null,
     filter: null,
     split: 'all',
@@ -92,6 +105,9 @@ function parseArgs(argv) {
     const value = argv[index + 1];
     if (flag === '--dry-run') options.dryRun = true;
     else if (flag === '--host') (options.host = value), (index += 1);
+    else if (flag === '--provider') (options.provider = value), (index += 1);
+    else if (flag === '--model') (options.model = value), (index += 1);
+    else if (flag === '--thinking') (options.thinking = value), (index += 1);
     else if (flag === '--runs') (options.runs = Number(value)), (index += 1);
     else if (flag === '--filter') (options.filter = value), (index += 1);
     else if (flag === '--split') (options.split = value), (index += 1);
@@ -162,6 +178,26 @@ function detectClaude(stdout) {
   return loaded;
 }
 
+function detectPi(stdout, catalog) {
+  const loaded = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{')) continue;
+    let event;
+    try {
+      event = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    if (event.type === 'tool_execution_start' && event.toolName === 'read') {
+      const target = String(event.args?.path ?? '').replaceAll('\\', '/');
+      const match = /\/([^/]+)\/SKILL\.md$/i.exec(target);
+      if (match && catalog.includes(match[1]) && !loaded.includes(match[1])) loaded.push(match[1]);
+    }
+  }
+  return loaded;
+}
+
 function detectOmp(stdout, catalog) {
   return detectSkillNamedInJsonLines(stdout, catalog, /skill:\/\/|SKILL\.md|skill_activation|activate_skill/);
 }
@@ -204,6 +240,25 @@ function buildArgs(host, query, hostDir) {
     // other modes are opt-in for experiments rather than baked in.
     if (PERMISSION_MODE === 'bypass') args.push('--dangerously-skip-permissions');
     else args.push('--permission-mode', PERMISSION_MODE);
+    return args;
+  }
+  if (host === 'pi') {
+    const args = [
+      '--no-session',
+      '--no-extensions',
+      '--no-mcp',
+      '--no-themes',
+      '--no-prompt-templates',
+      '--no-context-files',
+      '--no-skills',
+      '--skill', path.join(hostDir, '.claude', 'skills'),
+    ];
+    const provider = options.provider ?? process.env.PI_PROVIDER;
+    const model = options.model ?? process.env.PI_MODEL;
+    if (provider) args.push('--provider', provider);
+    if (model) args.push('--model', model);
+    if (options.thinking) args.push('--thinking', options.thinking);
+    args.push('--mode', 'json', '-p', query);
     return args;
   }
   if (host === 'omp') {
@@ -286,10 +341,15 @@ async function mapWithConcurrency(items, limit, worker) {
 // piped output on kill, so an activation already printed before a timeout must be read from
 // our own buffer instead of from the exit status. A run that never activated stays failed:
 // an early kill cannot prove the host would not have loaded something later.
-function runCaptured(command, args, { cwd, env, timeoutMs }) {
+function runCaptured(invocation, args, { cwd, env, timeoutMs }) {
   return new Promise((resolve) => {
-    // stdin stays a pipe: closing it makes the reference adapter stall before starting.
-    const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    // stdin stays a pipe for claude: closing it can stall older bridges.
+    const child = spawn(invocation.command, [...invocation.prefixArgs, ...args], {
+      cwd,
+      env,
+      shell: invocation.shell,
+      stdio: [options.host === 'pi' ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     let settled = false;
@@ -321,8 +381,11 @@ async function runOnce(entry) {
     if (options.fixture) prepareWorkspace(hostDir);
     stageCatalog(hostDir);
     applyDescriptionOverrides(hostDir);
+    const invocation = adapter.resolveInvocation
+      ? adapter.resolveInvocation()
+      : { command: adapter.command, prefixArgs: [], shell: process.platform === 'win32' };
     const { code, stdout, stderr } = await runCaptured(
-      adapter.command,
+      invocation,
       buildArgs(options.host, entry.query, hostDir),
       { cwd: hostDir, env: process.env, timeoutMs: options.timeoutMs },
     );
@@ -499,7 +562,7 @@ for (const [name, rate] of Object.entries(scoring.rates)) {
 const report = {
   host: options.host,
   adapter_status: adapter.status,
-  driving_model: process.env.ANTHROPIC_MODEL ?? process.env.OMP_MODEL ?? process.env.PI_MODEL ?? null,
+  driving_model: options.model ?? process.env.ANTHROPIC_MODEL ?? process.env.OMP_MODEL ?? process.env.PI_MODEL ?? null,
   workspace_fixture: options.fixture,
   descriptions_override: options.descriptions ?? null,
   descriptions_override_sha256: options.descriptions

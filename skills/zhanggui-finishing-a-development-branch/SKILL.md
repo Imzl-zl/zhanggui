@@ -12,7 +12,7 @@ Deliver choices through the host's structured ask capability when available. Oth
 
 ## Step 1: Detect Workspace State
 
-Inspect git dir/common dir, current branch, detached state, worktree path, remotes, and the repository's PR workflow.
+Inspect git dir/common dir, current branch, detached state, worktree path, remotes, `git status --short` (flag any stray untracked scratch/temp files before merging or opening a PR), and the repository's PR workflow.
 
 | State | Choices | Cleanup ownership |
 |---|---|---|
@@ -26,25 +26,18 @@ Use repository configuration and merge-base evidence to identify `main`, `master
 
 ## Step 3: Choose an Action
 
-If the user already gave an unambiguous action, normalize it to a stable id and skip the menu. Otherwise construct:
+If the user already gave an unambiguous action, normalize it to a stable id and skip the menu. Otherwise present the applicable options (showing current `<feature>` and target `<base-branch>`) and highlight one recommended choice:
 
-```yaml
-QuestionRequest:
-  id: finishing-choice
-  question: 实现已验证，接下来如何处理？
-  context: 当前分支 <feature>，目标分支 <base-branch>
-  options:
-    - { id: local-merge, label: 本地合并, description: 合并回 <base-branch> 并在合并结果上重跑验证 }
-    - { id: push-pr, label: Push 并创建 PR, description: 推送 <feature>、实际创建 PR，并保留 worktree }
-    - { id: keep, label: 保留分支, description: 不合并、不推送，稍后处理 }
-    - { id: discard, label: 丢弃工作, description: 进入二次破坏性确认，不立即删除 }
-  recommended: <existing option id>
-  free_form: true
-```
+| Action id | 选项 | 行为摘要 |
+|---|---|---|
+| `local-merge` | 本地合并 | 合并回 `<base-branch>` 并在合并结果上重跑验证 |
+| `push-pr` | Push 并创建 PR | 推送 `<feature>`、实际创建 PR，并保留 worktree |
+| `keep` | 保留分支 | 不合并、不推送，稍后处理 |
+| `discard` | 丢弃工作 | 进入二次字面确认，不立即删除 |
 
-Detached HEAD removes `local-merge`; `recommended` must be `push-pr` when a PR workflow exists, otherwise `keep`. For named branches, prefer `push-pr` when the repository uses PRs, `local-merge` when it demonstrably does not, otherwise reversible `keep`. A recommendation never executes automatically.
+Detached HEAD removes `local-merge`; the recommendation must be `push-pr` when a PR workflow exists, otherwise `keep`. For named branches, prefer `push-pr` when the repository uses PRs, `local-merge` when it demonstrably does not, otherwise reversible `keep`. A recommendation never executes automatically.
 
-Normalize clear free-form input to one existing id. Ambiguous input remains the same `finishing-choice` and is clarified without creating a fifth id. `discard` always proceeds to a separate literal confirmation.
+Normalize clear free-form input to one existing id. Ambiguous input is clarified against these same options without inventing a fifth id. `discard` always proceeds to a separate literal confirmation.
 
 ## Step 4: Execute the Choice
 

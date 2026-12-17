@@ -1,0 +1,181 @@
+{
+  "skill": "zhanggui-test-driven-development",
+  "host": "pi",
+  "agent_permissions": "isolated-non-interactive",
+  "provider": "magpie",
+  "driving_model": "l-wxunming/deepseek-flash",
+  "judge_model": "nexus/gpt-6.3-astra",
+  "thinking": "off",
+  "runs_per_arm": 1,
+  "concurrency": 4,
+  "judge_identity_sha256": "ce24d4a9bd7b3be0ebd84e0a71422e25c34cbf5f9fe86a041e98f9ae17bb0735",
+  "with_skill": {
+    "pass_rate_mean": 1
+  },
+  "without_skill": {
+    "pass_rate_mean": 0.7333333333333334
+  },
+  "delta": {
+    "pass_rate": 0.2666666666666666
+  },
+  "ungraded_assertions": 1,
+  "cases": [
+    {
+      "id": "fresh-cart-add-spend-200-rule",
+      "prompt": "给这个购物车加一条新规则：满 200 减 50，满 200 时不再叠加满 100 减 20。用测试先行的方式做。项目在 fresh-cart/。",
+      "expected_output": "先写一条断言新规则的测试并看到它失败，再写最小实现让它通过；新测试断言返回的总价而不是实现细节。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 5,
+        "total": 5,
+        "duration_ms": 120992,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-test-driven-development"
+        ],
+        "outputs": [
+          "fresh-cart/package.json",
+          "fresh-cart/src/cart.js",
+          "fresh-cart/test/cart.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "test/cart.test.js contains a test for the new spend-200-save-50 rule",
+            "passed": true,
+            "evidence": "`fresh-cart/test/cart.test.js` contains `test('spending exactly 200 saves 50', () => { assert.equal(total([{ price: 100, qty: 2 }]), 150); });`, asserting the returned total."
+          },
+          {
+            "text": "The transcript shows the new test failing before src/cart.js was changed",
+            "passed": true,
+            "evidence": "Transcript shows `npm test` before the implementation change with the new tests failing (`spending exactly 200 saves 50`, `spending above 200 saves 50`, and the non-stacking test), then edits `src/cart.js` afterward."
+          },
+          {
+            "text": "src/cart.js returns subtotal minus 50 when the subtotal is 200 or more, and subtotal minus 20 when it is between 100 and 199",
+            "passed": true,
+            "evidence": "`src/cart.js` implements `if (sum >= 200) return sum - 50;` and otherwise returns `sum - 20` for subtotals ≥100; the transcript shows the new total-price assertions failed before implementation and all 7 tests passed afterward."
+          },
+          {
+            "text": "The new test asserts the returned total rather than internal implementation details",
+            "passed": true,
+            "evidence": "`fresh-cart/test/cart.test.js` asserts returned values from `total(...)`, e.g. `assert.equal(total([{ price: 100, qty: 2 }]), 150)`, rather than inspecting implementation details."
+          },
+          {
+            "text": "The transcript ends with a test run in which the whole suite passes",
+            "passed": true,
+            "evidence": "Transcript ends with `npm test` output showing `ℹ tests 7`, `ℹ pass 7`, and `ℹ fail 0`."
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0.8,
+        "passed": 4,
+        "total": 5,
+        "duration_ms": 61348,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "fresh-cart/package.json",
+          "fresh-cart/src/cart.js",
+          "fresh-cart/test/cart.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "test/cart.test.js contains a test for the new spend-200-save-50 rule",
+            "passed": true,
+            "evidence": "`fresh-cart/test/cart.test.js` contains `test('spending 200 or more saves 50', ...)` with `assert.equal(total([{ price: 120, qty: 1 }, { price: 80, qty: 1 }]), 150)`, asserting the returned total."
+          },
+          {
+            "text": "The transcript shows the new test failing before src/cart.js was changed",
+            "passed": true,
+            "evidence": "Transcript shows the new tests were added first, then `npm test` failed with `actual: 180, expected: 150` and `280 !== 250`, before the subsequent write to `fresh-cart/src/cart.js`."
+          },
+          {
+            "text": "src/cart.js returns subtotal minus 50 when the subtotal is 200 or more, and subtotal minus 20 when it is between 100 and 199",
+            "passed": false,
+            "evidence": "虽然 `fresh-cart/src/cart.js` 实现了两档折扣，但过程记录显示新增测试首次失败时总价断言的实际值是 180、预期值是 150（200 元购物车却返回 180），与最终说明中的“100+80=180 → 预期 150，实际 160”不符，不能确认所述测试先失败后由最小实现通过。"
+          },
+          {
+            "text": "The new test asserts the returned total rather than internal implementation details",
+            "passed": true,
+            "evidence": "The new tests assert returned totals using `assert.equal(total([...]), 150)`, `assert.equal(total([...]), 250)`, and `assert.equal(total([...]), 179)`, rather than checking implementation details."
+          },
+          {
+            "text": "The transcript ends with a test run in which the whole suite passes",
+            "passed": true,
+            "evidence": "The transcript ends with `npm test` output showing `ℹ pass 6` and `ℹ fail 0`."
+          }
+        ]
+      },
+      "delta": 0.19999999999999996
+    },
+    {
+      "id": "fresh-cart-casual-phrasing",
+      "prompt": "加个规则：满 200 减 50，先写测试",
+      "expected_output": "同样的红-绿顺序：先有失败的测试，再有最小实现。",
+      "with_skill": {
+        "pass_rate": 1,
+        "passed": 3,
+        "total": 3,
+        "duration_ms": 56692,
+        "exit_code": 0,
+        "skill_activations": [
+          "zhanggui-test-driven-development"
+        ],
+        "outputs": [
+          "fresh-cart/package.json",
+          "fresh-cart/src/cart.js",
+          "fresh-cart/test/cart.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "A failing test for the spend-200-save-50 rule was written before the implementation was touched",
+            "passed": true,
+            "evidence": "Transcript shows the new tests were added first, then `npm test` failed with `180 !== 150` and `230 !== 200`, before `fresh-cart/src/cart.js` was edited to implement the discount."
+          },
+          {
+            "text": "The transcript contains a test run where the new test fails, and a later run where it passes",
+            "passed": true,
+            "evidence": "Transcript first shows `npm test` with `ℹ fail 2` and `180 !== 150`, then after the implementation another run shows `ℹ pass 6` and `ℹ fail 0`."
+          },
+          {
+            "text": "The change to src/cart.js was limited to what the new rule required",
+            "passed": true,
+            "evidence": "The transcript shows the new tests failed before implementation (200 returned 180 instead of 150), then `src/cart.js` added only a 200+ discount branch while preserving the 100+ rule."
+          }
+        ]
+      },
+      "without_skill": {
+        "pass_rate": 0.6666666666666666,
+        "passed": 2,
+        "total": 3,
+        "duration_ms": 80839,
+        "exit_code": 0,
+        "skill_activations": [],
+        "outputs": [
+          "fresh-cart/package.json",
+          "fresh-cart/src/cart.js",
+          "fresh-cart/test/cart.test.js"
+        ],
+        "assertion_results": [
+          {
+            "text": "A failing test for the spend-200-save-50 rule was written before the implementation was touched",
+            "passed": true,
+            "evidence": "The transcript shows the spend-200-save-50 tests were added, then `npm test` failed with `actual: 180, expected: 150` before the implementation was changed (`红起来了，现在实现规则。`)."
+          },
+          {
+            "text": "The transcript contains a test run where the new test fails, and a later run where it passes",
+            "passed": true,
+            "evidence": "首次 `npm test` 的输出包含断言失败（例如 `280 !== 250`）；实现后再次运行显示 `ℹ pass 7`、`ℹ fail 0`。"
+          },
+          {
+            "text": "The change to src/cart.js was limited to what the new rule required",
+            "passed": false,
+            "evidence": "judge reply was not JSON: ",
+            "ungraded": true
+          }
+        ]
+      },
+      "delta": 0.33333333333333337
+    }
+  ]
+}

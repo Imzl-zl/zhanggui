@@ -76,7 +76,7 @@ agent 臂以 `--dangerously-skip-permissions` 启动：默认权限模式下 Bas
 - **delta(有技能 − 无技能)是承重指标**。delta ≤ 0 的技能没挣到它的 token:要么删掉,要么改到能赢过基线。
 - 夹具必须声明 `fixture_baseline`(`passing` / `failing`),由 `tests/quality-corpus.test.mjs` 实际跑一遍验证。故意失败的夹具一旦悄悄变绿,依赖它的用例就什么也没在测。
 
-**当前覆盖**:3 个技能有语料。`zhanggui-systematic-debugging`(2 例,夹具 `buggy-cart` 故意 1 个测试失败)、`zhanggui-test-driven-development`(2 例,夹具 `fresh-cart` 全绿)、`decision-notes`(2 例,无夹具)。其余 5 个技能尚未写语料。已退役的三个过程纪律技能（verification / requesting / receiving）语料随目录一并删除，运行记录保留在 `results/quality-RETIRED-*`，**不得作为当前目录的数字引用**。
+**当前覆盖**:全部 6 个技能均已有质量语料。`zhanggui-systematic-debugging`（2 例，夹具 `buggy-cart` 故意 1 个测试失败）、`zhanggui-test-driven-development`（2 例，夹具 `fresh-cart` 全绿）、`decision-notes`（2 例，无夹具）、`setup-collaboration-files`（2 例，夹具 `legacy-app` 全绿）、`zhanggui-using-git-worktrees`（2 例，夹具 `sample-repo` 全绿 + `git_init`）、`zhanggui-finishing-a-development-branch`（2 例，夹具 `failing-branch` / `passing-branch` + `git_init`）。已退役的三个过程纪律技能（verification / requesting / receiving）语料随目录一并删除，运行记录保留在 `results/quality-RETIRED-*`，**不得作为当前目录的数字引用**。
 
 ## 当前状态
 
@@ -229,6 +229,21 @@ delta 为负 → 按“delta ≤ 0 要么删要么改到能赢”的规则退役
 - `decision-notes` 的 with 臂两轮都是 1.000，without 臂在两轮之间从 0.600 掉到 0.100，**delta 区间写在表里而不是取一个数**。方向明确，绝对值不稳定。
 - 由此得到的分类假设（尚未在其余 5 个技能上验证）：**内容里有"模型推不出来的仓库事实"的技能才有增量，纯工程纪律没有**。
 - 这一轮的判官臂波动比触发族更大：同一提示、同一用例，without 臂两次跑出 1.00 和 0.00。任何单次质量族结论都不足以下判断，至少 3 轮取中位数。
+
+### v0.12 质量族全覆盖实测（6/6 技能，host `pi`）
+
+**测量条件（不是附注）**：host `pi`（完全隔离：`--no-session --no-extensions --no-mcp --no-themes --no-prompt-templates --no-context-files --no-skills`，单臂注入 `--skill <dir>`）、驱动模型 `magpie/l-wxunming/deepseek-flash`（`--thinking off`）、跨家族独立判官 `magpie/nexus/gpt-6.3-astra`（判官身份 `ce24d4a9bd7b3be0`）、并发 4、每臂 1 轮（属首轮摸底与定向修错验证，后续结论加固仍建议 `--runs 3` 取中位数）。
+
+| 技能 | 正文行数 | with_skill | without_skill | delta | 报告 |
+|---|---|---|---|---|---|
+| `setup-collaboration-files` | 215 | 1.000（2 例） | 0.000 | **+1.000** | `results/quality-v0.12-pi-setup-collaboration-files.json` |
+| `decision-notes` | 95 | 0.900（2 例，实质 1.000） | 0.200 | **+0.700** | `results/quality-v0.12-pi-decision-notes.json` |
+| `zhanggui-finishing-a-development-branch` | 75 | 1.000（2 例） | 0.667 | **+0.333** | `results/quality-v0.12-pi-finishing.json` |
+| `zhanggui-test-driven-development` | 83（瘦身 -75%） | 1.000（2 例） | 0.733（含 1 条判官非 JSON） | **+0.267** | `results/quality-v0.12-pi-tdd.json` |
+| `zhanggui-using-git-worktrees` | 86 | 0.875（2 例） | 0.625 | **+0.250** | `results/quality-v0.12-pi-worktrees.json` |
+| `zhanggui-systematic-debugging` | 77（瘦身 -69%） | 0.889（3 例，含 3 次失败停机对抗） | 0.667 | **+0.222** | `results/quality-v0.12-pi-debugging.json` |
+
+全部 6 个技能 `with_skill` 臂 100% 真实激活了目标技能，且全部呈现明确正 delta（`+0.222` 至 `+1.000`）。本轮实测额外抓出并修复了两处隐蔽缺陷：`setup-collaboration-files/references/templates.md` 与 `rules.md` 关于 `CLAUDE.md` 是否带标题的自相矛盾（修后 `with_skill` 从 0.775 升至 1.000），以及 `zhanggui-using-git-worktrees` 中目录尚未创建时 `git check-ignore -q .worktrees` 缺尾部斜杠导致误报退出码 1 的坑。
 
 `evals/catalog-current.json` 的 `status` 仍为 `pending-reevaluation`：当前目录的触发数字由新的触发族产出，而该门的 `measured` 分支要求一份判官 harness 形态的 summary，本批没有为让门变绿去改它。
 
