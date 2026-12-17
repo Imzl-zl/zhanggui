@@ -50,5 +50,7 @@ test('every prompt template under prompts/ is a valid, concise slash command', a
     assert.ok(metadata.description.length <= 160, `${filename}: description should stay concise for command completion`);
     assert.ok(body.length >= 80, `${filename}: prompt body is unexpectedly thin`);
     assert.ok(content.split(/\r?\n/).length <= 40, `${filename}: keep prompt templates short and focused`);
+    assert.match(body, /\$ARGUMENTS\b/, `${filename}: use portable $ARGUMENTS placeholder across Pi, Claude Code, and Codex`);
+    assert.doesNotMatch(body, /\$\{@/, `${filename}: avoid Pi-only \${@...} expansion so files stay byte-identical across hosts`);
   }
 });
